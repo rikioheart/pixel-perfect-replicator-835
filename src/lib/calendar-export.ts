@@ -95,3 +95,36 @@ export function downloadIcs(item: AgendaItem) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+
+export type FeedItem = AgendaItem & { cancelled?: boolean; updatedAt?: string | Date | null };
+
+/**
+ * Flux d'abonnement (webcal) : UID stables (activity-<id>, event-<id>) pour que l'agenda mette à jour
+ * au lieu de dupliquer ; SEQUENCE dérivée de la dernière modification ; annulation = STATUS:CANCELLED.
+ */
+export function buildIcsFeed(items: FeedItem[], now: Date = new Date()): string {
+  const lines = [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//La Voix du Chien//Plateforme//FR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    "X-WR-CALNAME:La Voix du Chien", "X-WR-TIMEZONE:Europe/Paris", "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H",
+  ];
+  for (const item of items) {
+    const [start, end] = range(item);
+    const updated = item.updatedAt ? new Date(item.updatedAt) : now;
+    lines.push(
+      "BEGIN:VEVENT",
+      `UID:${item.uid}@lavoixduchien`,
+      `DTSTAMP:${toUtcStamp(now)}`,
+      `LAST-MODIFIED:${toUtcStamp(updated)}`,
+      `SEQUENCE:${Math.max(0, Math.floor(updated.getTime() / 1000) - 1_700_000_000)}`,
+      `DTSTART:${toUtcStamp(start)}`,
+      `DTEND:${toUtcStamp(end)}`,
+      `SUMMARY:${escapeIcsText((item.cancelled ? "ANNULÉ — " : "") + item.title)}`,
+      `STATUS:${item.cancelled ? "CANCELLED" : "CONFIRMED"}`,
+    );
+    if (item.location) lines.push(`LOCATION:${escapeIcsText(item.location)}`);
+    if (item.url) lines.push(`URL:${item.url}`, `DESCRIPTION:${escapeIcsText(item.url)}`);
+    lines.push("END:VEVENT");
+  }
+  lines.push("END:VCALENDAR");
+  return lines.map(fold).join("\r\n") + "\r\n";
+}

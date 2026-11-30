@@ -20,6 +20,10 @@ import { useState } from "react";
 import { RegistrationWizard } from "@/components/RegistrationWizard";
 import { ExperienceSections, SpotsBadge, useSpots } from "@/components/ExperienceBits";
 import { humanizeError } from "@/lib/user-messages";
+import { REGISTRATION_STATUS_LABEL, isActiveRegistration } from "@/lib/registrations";
+import { RegistrationsQueue } from "@/components/RegistrationsQueue";
+import { CancelTargetDialog, CancelledNotice, useCanManageRegistrations } from "@/components/CancelTargetDialog";
+import { ProjectEquipment } from "@/components/ProjectEquipment";
 
 export const Route = createFileRoute("/_authenticated/events/$eventId")({
   head: () => ({
@@ -84,22 +88,25 @@ function EventDetailPage() {
     },
   });
 
-  const mine = participations.find((p) => p.user_id === user?.id);
+  const mine = participations.find((p) => p.user_id === user?.id && isActiveRegistration(p.registration_status));
+  const shownParticipants = participations.filter((p) => p.registration_status !== "CANCELLED" && p.registration_status !== "REJECTED");
+  const canManage = useCanManageRegistrations({ eventId });
   const [wizard, setWizard] = useState(false);
   const { data: spots } = useSpots({ eventId });
 
   const toggle = useMutation({
     mutationFn: async () => {
       if (mine) {
-        const { error } = await supabase.from("participations").delete().eq("id", mine.id);
+        const { error } = await supabase.from("participations").update({ registration_status: "CANCELLED" }).eq("id", mine.id);
         if (error) throw error;
         return;
       }
       setWizard(true);
     },
     onSuccess: () => {
-      if (mine) toast.success("Inscription annulée.");
+      if (mine) toast.success("Inscription annulée. Votre place revient à la personne suivante.");
       void queryClient.invalidateQueries({ queryKey: ["event-participations", eventId] });
+      void queryClient.invalidateQueries({ queryKey: ["spots"] });
     },
     onError: (error: Error) => toast.error(humanizeError(error)),
   });
@@ -137,6 +144,7 @@ function EventDetailPage() {
         </>
       }
     >
+      {event.status === "CANCELLED" ? <CancelledNotice reason={event.cancellation_reason} /> : null}
       {event.image_url ? (
         <img
           src={event.image_url}
@@ -159,13 +167,17 @@ function EventDetailPage() {
             <PlaceInfo location={event.location} address={event.address} />
             <WeatherHint place={event.address || event.location} date={event.start_date} />
             {event.start_date ? <AddToAgenda item={{ uid: `event-${event.id}`, title: event.title, start: event.start_date, end: event.end_date, location: [event.location, event.address].filter(Boolean).join(", ") || null, description: event.description, url: `${window.location.origin}/events/${event.id}` }} /> : null}
-            <Badge variant="secondary">{event.status}</Badge>
+            {mine ? <Badge>{REGISTRATION_STATUS_LABEL[mine.registration_status] ?? mine.registration_status}</Badge> : null}
             <SpotsBadge spots={spots} />
-            <div className="pt-2">
-              <Button onClick={() => toggle.mutate()} disabled={toggle.isPending}>
-                {mine ? "Annuler ma participation" : "Je participe"}
-              </Button>
-            </div>
+            {event.status !== "CANCELLED" ? (
+              <div className="flex flex-wrap gap-2 pt-2">
+                <Button onClick={() => toggle.mutate()} disabled={toggle.isPending || (!mine && spots?.full && !spots.waitlist)}>
+                  {mine ? "Annuler ma participation" : spots?.full ? (spots.waitlist ? "Rejoindre la liste d'attente" : "Complet") : "Je participe"}
+                </Button>
+                {canManage ? <div className="w-auto"><CancelTargetDialog eventId={eventId} title={event.title} /></div> : null}
+              </div>
+            ) : null}
+            {event.requires_validation && event.status !== "CANCELLED" ? <p className="text-xs text-muted-foreground">Chaque inscription est validée par l'organisateur ou le Bureau.</p> : null}
           </CardContent>
         </Card>
 
@@ -173,17 +185,17 @@ function EventDetailPage() {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="flex items-center gap-2 text-base">
-                <Users className="size-4" /> Participants ({participations.length})
+                <Users className="size-4" /> Participants ({shownParticipants.length})
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-1.5 text-sm">
-              {participations.length === 0 ? (
+              {shownParticipants.length === 0 ? (
                 <p className="text-muted-foreground">Aucun inscrit pour l'instant.</p>
               ) : (
-                participations.map((p) => (
+                shownParticipants.map((p) => (
                   <div key={p.id} className="flex items-center justify-between gap-2">
-                    <span className="truncate">{p.user_id === user?.id ? "Moi" : p.role}</span>
-                    <Badge variant="outline">{p.registration_status}</Badge>
+                    <span className="truncate">{p.user_id === user?.id ? "Moi" : "Participant·e"}</span>
+                    <Badge variant="outline">{REGISTRATION_STATUS_LABEL[p.registration_status] ?? p.registration_status}</Badge>
                   </div>
                 ))
               )}
@@ -214,6 +226,12 @@ function EventDetailPage() {
         </div>
       </div>
 
+      {canManage ? (
+        <div className="mt-6 grid gap-4 lg:grid-cols-2">
+          <RegistrationsQueue eventId={eventId} hideWhenEmpty />
+          <ProjectEquipment eventId={eventId} title="Matériel de l'événement" />
+        </div>
+      ) : null}
       <RegistrationWizard open={wizard} onOpenChange={setWizard} target={{ eventId, title: event.title, dogPolicy: event.dog_policy, maxDogs: event.max_dogs, full: Boolean(spots?.full), waitlist: Boolean(spots?.waitlist) }} />
       <Tabs defaultValue="programme" className="mt-6">
         <TabsList className="mb-4 flex h-auto flex-wrap justify-start">
@@ -230,7 +248,7 @@ function EventDetailPage() {
             entityType="event"
             entityId={eventId}
             entityTitle={event.title}
-            participants={participations.map((p) => p.user_id)}
+            participants={shownParticipants.map((p) => p.user_id)}
             linkUrl={`/events/${eventId}`}
           />
         </TabsContent>

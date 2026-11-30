@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { REGISTRATION_STATUS_LABEL } from "@/lib/registrations";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { DOG_POLICY_LABEL } from "@/lib/pro-card";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -71,6 +72,7 @@ function ActivitiesPage() {
     price_member: "0",
     image_url: "",
     eligible_for_loyalty: true,
+    requires_validation: false,
     capacity: "",
     dog_policy: "OPTIONAL",
     max_dogs: "",
@@ -100,7 +102,8 @@ function ActivitiesPage() {
         .from("participations")
         .select("id,activity_id,registration_status")
         .eq("user_id", user!.id)
-        .not("activity_id", "is", null);
+        .not("activity_id", "is", null)
+        .in("registration_status", ["PENDING", "CONFIRMED", "WAITLIST"]);
       if (error) throw error;
       return data;
     },
@@ -125,7 +128,7 @@ function ActivitiesPage() {
 
   const unregister = useMutation({
     mutationFn: async (participationId: string) => {
-      const { error } = await supabase.from("participations").delete().eq("id", participationId);
+      const { error } = await supabase.from("participations").update({ registration_status: "CANCELLED" }).eq("id", participationId);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -150,6 +153,7 @@ function ActivitiesPage() {
         price_member: Number(form.price_member) || 0,
         image_url: form.image_url.trim() || null,
         eligible_for_loyalty: form.eligible_for_loyalty,
+        requires_validation: form.requires_validation,
         capacity: form.capacity ? Number(form.capacity) : null,
         dog_policy: form.dog_policy,
         max_dogs: form.max_dogs ? Number(form.max_dogs) : null,
@@ -176,6 +180,7 @@ function ActivitiesPage() {
         price_member: "0",
         image_url: "",
         eligible_for_loyalty: true,
+    requires_validation: false,
         capacity: "",
         dog_policy: "OPTIONAL",
         max_dogs: "",
@@ -332,6 +337,10 @@ function ActivitiesPage() {
                   />
                   Éligible à la carte de fidélité
                 </label>
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={form.requires_validation} onChange={(e) => setForm({ ...form, requires_validation: e.target.checked })} />
+                  Validation requise : chaque inscription est confirmée par le référent ou le Bureau
+                </label>
               </div>
               <div className="flex justify-end gap-2">
                 <Button
@@ -400,9 +409,7 @@ function ActivitiesPage() {
                   {participation ? (
                     <div className="flex items-center justify-between gap-2 pt-1">
                       <Badge>
-                        {participation.registration_status === "CONFIRMED"
-                          ? "Inscription confirmée"
-                          : "En attente de confirmation"}
+                        {REGISTRATION_STATUS_LABEL[participation.registration_status] ?? participation.registration_status}
                       </Badge>
                       <Button
                         variant="ghost"

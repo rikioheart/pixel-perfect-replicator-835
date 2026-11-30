@@ -589,6 +589,13 @@
       "when": 1795781971331,
       "tag": "0083_lot2_milestones_themes_progress",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1796050121838,
+      "tag": "0084_lot3_registrations_cancellations_calendar_material",
+      "breakpoints": true
     }
   ]
 }

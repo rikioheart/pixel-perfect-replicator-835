@@ -440,3 +440,10 @@ Limites : stockage local minimal, effacé à la déconnexion ; pas de dossiers c
 - [x] Lot 1 — droits individuels réellement appliqués, contacts rapides actualisés ; 29/29 essais réels, 377 tests, comptes fictifs nettoyés
 - [ ] Lot 3a — inscriptions bloquées « en attente » (validateurs + alerte) — suivant
 - [ ] Lots 1 à 6 — suite de la feuille de route
+
+## Lot 3 — inscriptions, annulations, agenda, matériel (28 nov.)
+- [x] Cycle d'inscription, validation requise, alertes valideurs, file « Inscriptions à valider », promotion automatique de la liste d'attente
+- [x] Annulation avec motif, alerte aux inscrits, libération matériel/terrain
+- [x] Lien d'abonnement agenda à identifiants stables
+- [x] Demandes de matériel liées aux activités, événements et tâches
+- [ ] Essai en navigateur et contrôles d'accès réels avec les comptes d'essai (non faits : crédits épuisés)

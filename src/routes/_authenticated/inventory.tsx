@@ -117,7 +117,7 @@ function InventoryPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("inventory_reservations")
-        .select("id, inventory_id, project_id, quantity, start_date, end_date, status, notes, created_at, projects(title)")
+        .select("id, inventory_id, project_id, activity_id, event_id, task_id, quantity, start_date, end_date, status, notes, created_at, projects(title), activities(title), events(title), tasks(title)")
         .order("start_date", { ascending: false })
         .limit(200);
       if (error) throw error;
@@ -256,7 +256,7 @@ function InventoryPage() {
   });
 
   const setResvStatus = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: "RETURNED" | "CANCELLED" }) => {
+    mutationFn: async ({ id, status }: { id: string; status: "RETURNED" | "CANCELLED" | "ACTIVE" | "REFUSED" }) => {
       const { error } = await supabase.from("inventory_reservations").update({ status }).eq("id", id);
       if (error) throw error;
     },
@@ -465,9 +465,21 @@ function InventoryPage() {
                   <div className="min-w-0">
                     <p className="font-medium">{r.quantity} × {itemName(r.inventory_id)}</p>
                     <p className="text-xs text-muted-foreground">
-                      <Link to="/projects/$projectId" params={{ projectId: r.project_id }} className="hover:underline">
-                        {(r.projects as { title?: string } | null)?.title ?? "Projet"}
-                      </Link>{" "}
+                      {r.project_id ? (
+                        <Link to="/projects/$projectId" params={{ projectId: r.project_id }} className="hover:underline">
+                          {(r.projects as { title?: string } | null)?.title ?? "Projet"}
+                        </Link>
+                      ) : r.activity_id ? (
+                        <Link to="/activities/$activityId" params={{ activityId: r.activity_id }} className="hover:underline">
+                          Activité · {(r.activities as { title?: string } | null)?.title ?? ""}
+                        </Link>
+                      ) : r.event_id ? (
+                        <Link to="/events/$eventId" params={{ eventId: r.event_id }} className="hover:underline">
+                          Événement · {(r.events as { title?: string } | null)?.title ?? ""}
+                        </Link>
+                      ) : (
+                        <span>Tâche · {(r.tasks as { title?: string } | null)?.title ?? ""}</span>
+                      )}{" "}
                       · du {fmtDate(r.start_date)} au {fmtDate(r.end_date)}
                       {r.notes ? ` · ${r.notes}` : ""}
                     </p>
@@ -479,6 +491,15 @@ function InventoryPage() {
                         <Button size="sm" variant="outline" onClick={() => setResvStatus.mutate({ id: r.id, status: "RETURNED" })}>Marquer rendu</Button>
                         <Button size="sm" variant="ghost" onClick={() => setResvStatus.mutate({ id: r.id, status: "CANCELLED" })}>Annuler</Button>
                       </>
+                    ) : r.status === "REQUESTED" ? (
+                      isBureau ? (
+                        <>
+                          <Button size="sm" onClick={() => setResvStatus.mutate({ id: r.id, status: "ACTIVE" })}>Accepter</Button>
+                          <Button size="sm" variant="outline" onClick={() => setResvStatus.mutate({ id: r.id, status: "REFUSED" })}>Refuser</Button>
+                        </>
+                      ) : (
+                        <Button size="sm" variant="ghost" onClick={() => setResvStatus.mutate({ id: r.id, status: "CANCELLED" })}>Retirer la demande</Button>
+                      )
                     ) : null}
                   </div>
                 </li>

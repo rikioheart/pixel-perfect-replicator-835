@@ -18,6 +18,10 @@ import { SpotsBadge, useSpots, ExperienceSections } from "@/components/Experienc
 import { DOG_POLICY_LABEL } from "@/lib/pro-card";
 import { useConfigOptions } from "@/lib/config-options";
 import { humanizeError } from "@/lib/user-messages";
+import { REGISTRATION_STATUS_LABEL, isActiveRegistration } from "@/lib/registrations";
+import { RegistrationsQueue } from "@/components/RegistrationsQueue";
+import { CancelTargetDialog, CancelledNotice, useCanManageRegistrations } from "@/components/CancelTargetDialog";
+import { ProjectEquipment } from "@/components/ProjectEquipment";
 
 export const Route = createFileRoute("/_authenticated/activities/$activityId")({
   head: () => ({
@@ -64,19 +68,21 @@ function ActivityDetail() {
     queryKey: ["participations", user?.id, activityId],
     enabled: Boolean(user?.id),
     queryFn: async () => {
-      const { data } = await supabase.from("participations").select("id,registration_status").eq("user_id", user!.id).eq("activity_id", activityId).maybeSingle();
+      const { data } = await supabase.from("participations").select("id,registration_status").eq("user_id", user!.id).eq("activity_id", activityId)
+        .in("registration_status", ["PENDING", "CONFIRMED", "WAITLIST", "ATTENDED", "VALIDATED"]).order("registered_at", { ascending: false }).limit(1).maybeSingle();
       return data;
     },
   });
   const cancel = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("participations").delete().eq("id", mine!.id);
+      const { error } = await supabase.from("participations").update({ registration_status: "CANCELLED" }).eq("id", mine!.id);
       if (error) throw error;
     },
-    onSuccess: () => { toast.success("Inscription annulée."); void qc.invalidateQueries({ queryKey: ["participations"] }); void qc.invalidateQueries({ queryKey: ["spots"] }); },
+    onSuccess: () => { toast.success("Inscription annulée. Votre place revient à la personne suivante."); void qc.invalidateQueries({ queryKey: ["participations"] }); void qc.invalidateQueries({ queryKey: ["spots"] }); },
     onError: (e: Error) => toast.error(humanizeError(e)),
   });
 
+  const canManage = useCanManageRegistrations({ activityId });
   if (isLoading) return <AppShell title="Activité"><LoadingState rows={4} /></AppShell>;
   if (!a) return <AppShell title="Activité"><p className="text-sm text-muted-foreground">Activité introuvable.</p></AppShell>;
 
@@ -87,6 +93,7 @@ function ActivityDetail() {
       subtitle={activityTypes.labelOf(a.type)}
       actions={<Button asChild variant="outline" size="sm" className="gap-2"><Link to="/activities"><ArrowLeft className="size-4" aria-hidden /> Retour</Link></Button>}
     >
+      {a.status === "CANCELLED" ? <CancelledNotice reason={a.cancellation_reason} /> : null}
       {a.image_url ? <img src={a.image_url} alt={`Illustration de ${a.title}`} className="mb-4 h-48 w-full rounded-lg object-cover sm:h-64" /> : null}
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
@@ -114,16 +121,26 @@ function ActivityDetail() {
           <SpotsBadge spots={spots} />
           {mine ? (
             <>
-              <Badge>{mine.registration_status === "WAITLIST" ? "Sur liste d'attente" : mine.registration_status === "CONFIRMED" ? "Inscription confirmée" : "En attente de confirmation"}</Badge>
-              <Button variant="outline" className="w-full" onClick={() => cancel.mutate()} disabled={cancel.isPending}>Annuler mon inscription</Button>
+              <Badge>{REGISTRATION_STATUS_LABEL[mine.registration_status] ?? mine.registration_status}</Badge>
+              {isActiveRegistration(mine.registration_status) && a.status !== "CANCELLED" ? (
+                <Button variant="outline" className="w-full" onClick={() => cancel.mutate()} disabled={cancel.isPending}>Annuler mon inscription</Button>
+              ) : null}
             </>
           ) : (
-            <Button className="w-full" onClick={() => setOpen(true)} disabled={spots?.full && !spots.waitlist}>
+            a.status === "CANCELLED" ? null : <Button className="w-full" onClick={() => setOpen(true)} disabled={spots?.full && !spots.waitlist}>
               {spots?.full ? (spots.waitlist ? "Rejoindre la liste d'attente" : "Complet") : "Je participe"}
             </Button>
           )}
+          {a.requires_validation && a.status !== "CANCELLED" ? <p className="text-xs text-muted-foreground">Chaque inscription est validée par le référent ou le Bureau.</p> : null}
+          {canManage && a.status !== "CANCELLED" ? <CancelTargetDialog activityId={activityId} title={a.title} /> : null}
         </aside>
       </div>
+      {canManage ? (
+        <div className="mt-6 grid gap-4 lg:grid-cols-2">
+          <RegistrationsQueue activityId={activityId} hideWhenEmpty />
+          <ProjectEquipment activityId={activityId} title="Matériel de l'activité" />
+        </div>
+      ) : null}
       <RegistrationWizard open={open} onOpenChange={setOpen} target={{ activityId, title: a.title, dogPolicy: a.dog_policy, maxDogs: a.max_dogs, full: Boolean(spots?.full), waitlist: Boolean(spots?.waitlist) }} />
       <div className="panel mt-6 p-4"><LinkedMairies type="activity" id={activityId} /></div>
       <div className="mt-6"><ExternalLinks contextType="ACTIVITY" contextId={activityId} /></div>

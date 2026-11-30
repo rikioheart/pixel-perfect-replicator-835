@@ -64,6 +64,7 @@ function EventsPage() {
     address: "",
     image_url: "",
     visibility: "ASSOCIATION",
+    requires_validation: false,
   });
 
   const { data: events = [], isLoading } = useQuery({
@@ -94,6 +95,7 @@ function EventsPage() {
         address: form.address.trim() || null,
         image_url: form.image_url.trim() || null,
         visibility: form.visibility,
+        requires_validation: form.requires_validation,
         created_by: user?.id ?? null,
       });
       if (error) throw error;
@@ -168,6 +170,10 @@ function EventsPage() {
                     </select>
                   </div>
                 </div>
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={form.requires_validation} onChange={(e) => setForm({ ...form, requires_validation: e.target.checked })} />
+                  Validation requise : chaque inscription est confirmée par l'organisateur ou le Bureau
+                </label>
                 <ParentProjectSelect id="ep-project" value={form.project_id} onChange={(v) => setForm({ ...form, project_id: v })} />
                 <div className="grid grid-cols-2 gap-3">
                   <div>

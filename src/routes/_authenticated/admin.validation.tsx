@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { AppShell } from "@/components/AppShell";
+import { RegistrationsQueue } from "@/components/RegistrationsQueue";
 import { BureauConsoleTabs } from "@/components/BureauConsoleTabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -87,6 +88,8 @@ function ValidationPage() {
       subtitle="Aucune tâche n'est terminée sans preuve validée"
     >
       <BureauConsoleTabs />
+      <div className="mb-6"><RegistrationsQueue /></div>
+      <h2 className="mb-3 text-lg">Tâches à valider</h2>
       {(tasks ?? []).length === 0 ? (
         <p className="text-sm text-muted-foreground">Aucune tâche en attente de validation.</p>
       ) : (

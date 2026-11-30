@@ -97,9 +97,9 @@ export function RegistrationWizard({ open, onOpenChange, target }: { open: boole
       {result ? (
         <div className="space-y-3 text-sm" role="status">
           <CheckCircle2 className="size-10 text-primary" aria-hidden />
-          <p className="font-display text-lg">{result === "WAITLIST" ? "Vous êtes sur liste d'attente" : "Inscription enregistrée"}</p>
+          <p className="font-display text-lg">{result === "WAITLIST" ? "Vous êtes sur liste d'attente" : result === "CONFIRMED" ? "C'est confirmé, à bientôt !" : "Demande enregistrée"}</p>
           <p className="text-muted-foreground">
-            {result === "WAITLIST" ? "Nous vous prévenons dès qu'une place se libère." : "Le Bureau confirmera votre inscription prochainement."}
+            {result === "WAITLIST" ? "Vous recevrez une alerte dès qu'une place se libère." : result === "CONFIRMED" ? "Votre inscription est confirmée. Vous la retrouvez dans votre agenda." : "Le référent ou le Bureau confirme votre inscription prochainement ; vous recevrez une alerte."}
           </p>
           <Button onClick={() => onOpenChange(false)}>Fermer</Button>
         </div>

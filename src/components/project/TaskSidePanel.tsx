@@ -1,3 +1,4 @@
+import { ProjectEquipment } from "@/components/ProjectEquipment";
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -127,6 +128,7 @@ export function TaskSidePanel({ projectId, taskId, onClose, userId, isBureau, ca
               {canManage ? <Button variant="ghost" className="text-destructive" onClick={() => void remove()}><Trash2 className="mr-1 size-4" /> Supprimer</Button> : null}
             </div>
             <TaskCard task={task} currentUserId={userId} isBureau={isBureau} canValidate={canManage} showProject={false} onChanged={refresh} />
+            {canEdit ? <ProjectEquipment taskId={task.id} title="Matériel pour cette tâche" /> : null}
           </div>
         ) : null}
       </SheetContent>

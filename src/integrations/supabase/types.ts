@@ -78,6 +78,9 @@ export type Database = {
         Row: {
           address: string | null
           before_coming: string | null
+          cancellation_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
           capacity: number | null
           category: string
           created_at: string
@@ -99,6 +102,7 @@ export type Database = {
           professional_ids: string[]
           project_id: string | null
           referent_id: string | null
+          requires_validation: boolean
           status: string
           terrain_reservation_id: string | null
           title: string
@@ -111,6 +115,9 @@ export type Database = {
         Insert: {
           address?: string | null
           before_coming?: string | null
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           capacity?: number | null
           category?: string
           created_at?: string
@@ -132,6 +139,7 @@ export type Database = {
           professional_ids?: string[]
           project_id?: string | null
           referent_id?: string | null
+          requires_validation?: boolean
           status?: string
           terrain_reservation_id?: string | null
           title: string
@@ -144,6 +152,9 @@ export type Database = {
         Update: {
           address?: string | null
           before_coming?: string | null
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           capacity?: number | null
           category?: string
           created_at?: string
@@ -165,6 +176,7 @@ export type Database = {
           professional_ids?: string[]
           project_id?: string | null
           referent_id?: string | null
+          requires_validation?: boolean
           status?: string
           terrain_reservation_id?: string | null
           title?: string
@@ -634,6 +646,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      calendar_feeds: {
+        Row: {
+          created_at: string
+          token_hash: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          token_hash: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          token_hash?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       comments: {
         Row: {
@@ -1349,6 +1379,9 @@ export type Database = {
         Row: {
           address: string | null
           before_coming: string | null
+          cancellation_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
           capacity: number | null
           created_at: string
           created_by: string | null
@@ -1368,6 +1401,7 @@ export type Database = {
           professional_ids: string[]
           project_id: string | null
           referent_id: string | null
+          requires_validation: boolean
           start_date: string | null
           status: string
           title: string
@@ -1380,6 +1414,9 @@ export type Database = {
         Insert: {
           address?: string | null
           before_coming?: string | null
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           capacity?: number | null
           created_at?: string
           created_by?: string | null
@@ -1399,6 +1436,7 @@ export type Database = {
           professional_ids?: string[]
           project_id?: string | null
           referent_id?: string | null
+          requires_validation?: boolean
           start_date?: string | null
           status?: string
           title: string
@@ -1411,6 +1449,9 @@ export type Database = {
         Update: {
           address?: string | null
           before_coming?: string | null
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           capacity?: number | null
           created_at?: string
           created_by?: string | null
@@ -1430,6 +1471,7 @@ export type Database = {
           professional_ids?: string[]
           project_id?: string | null
           referent_id?: string | null
+          requires_validation?: boolean
           start_date?: string | null
           status?: string
           title?: string
@@ -2267,42 +2309,71 @@ export type Database = {
       }
       inventory_reservations: {
         Row: {
+          activity_id: string | null
           created_at: string
           created_by: string | null
+          decided_at: string | null
+          decided_by: string | null
           end_date: string | null
+          event_id: string | null
           id: string
           inventory_id: string
           notes: string | null
-          project_id: string
+          project_id: string | null
           quantity: number
           start_date: string
           status: string
+          task_id: string | null
         }
         Insert: {
+          activity_id?: string | null
           created_at?: string
           created_by?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
           end_date?: string | null
+          event_id?: string | null
           id?: string
           inventory_id: string
           notes?: string | null
-          project_id: string
+          project_id?: string | null
           quantity: number
           start_date?: string
           status?: string
+          task_id?: string | null
         }
         Update: {
+          activity_id?: string | null
           created_at?: string
           created_by?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
           end_date?: string | null
+          event_id?: string | null
           id?: string
           inventory_id?: string
           notes?: string | null
-          project_id?: string
+          project_id?: string | null
           quantity?: number
           start_date?: string
           status?: string
+          task_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "inventory_reservations_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: false
+            referencedRelation: "activities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_reservations_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "inventory_reservations_inventory_id_fkey"
             columns: ["inventory_id"]
@@ -2315,6 +2386,13 @@ export type Database = {
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_reservations_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
             referencedColumns: ["id"]
           },
         ]
@@ -4881,6 +4959,19 @@ export type Database = {
         Returns: boolean
       }
       bureau_statistics: { Args: { _from: string; _to: string }; Returns: Json }
+      calendar_feed_items: {
+        Args: { _token: string }
+        Returns: {
+          cancelled: boolean
+          end_at: string
+          link: string
+          location: string
+          start_at: string
+          title: string
+          uid: string
+          updated_at: string
+        }[]
+      }
       can_add_context_resource: {
         Args: { _id: string; _type: string; _user_id: string }
         Returns: boolean
@@ -4895,6 +4986,16 @@ export type Database = {
       }
       can_manage_dog: {
         Args: { _dog_id: string; _user_id: string }
+        Returns: boolean
+      }
+      can_manage_inventory_context: {
+        Args: {
+          _activity_id: string
+          _event_id: string
+          _project_id: string
+          _task_id: string
+          _user_id: string
+        }
         Returns: boolean
       }
       can_manage_terrain_reservation: {
@@ -4912,6 +5013,10 @@ export type Database = {
       }
       can_share_entity: {
         Args: { _entity_id: string; _entity_type: string; _user_id: string }
+        Returns: boolean
+      }
+      can_validate_registration: {
+        Args: { _activity_id: string; _event_id: string; _user_id: string }
         Returns: boolean
       }
       can_validate_task: {
@@ -4958,6 +5063,10 @@ export type Database = {
       can_work_on_communication: {
         Args: { _project_id: string; _user_id: string }
         Returns: boolean
+      }
+      cancel_activity_or_event: {
+        Args: { _activity_id: string; _event_id: string; _reason: string }
+        Returns: Json
       }
       choose_account_type: {
         Args: {
@@ -5053,6 +5162,7 @@ export type Database = {
           title: string
         }[]
       }
+      has_calendar_feed: { Args: never; Returns: boolean }
       has_permission: {
         Args: { _permission_code: string; _user_id: string }
         Returns: boolean
@@ -5197,6 +5307,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      notify_registration_validators: {
+        Args: { _pid: string }
+        Returns: undefined
+      }
       occupied_spots: {
         Args: { _activity_id: string; _event_id: string }
         Returns: number
@@ -5241,6 +5355,10 @@ export type Database = {
           skills_visibility: string
         }[]
       }
+      promote_waitlist: {
+        Args: { _activity_id: string; _event_id: string }
+        Returns: number
+      }
       publish_communication: { Args: { _id: string }; Returns: string }
       recompute_loyalty_all: { Args: never; Returns: number }
       recompute_loyalty_for_member: {
@@ -5260,14 +5378,33 @@ export type Database = {
         }
         Returns: Json
       }
+      registrations_to_validate: {
+        Args: never
+        Returns: {
+          activity_id: string
+          dogs_count: number
+          event_id: string
+          id: string
+          member_name: string
+          notes: string
+          people_count: number
+          registered_at: string
+          registration_status: string
+          target_date: string
+          target_title: string
+          user_id: string
+        }[]
+      }
       request_account_deletion: { Args: { _confirm: string }; Returns: Json }
       resolve_member_from_qr: { Args: { _scanned_code: string }; Returns: Json }
       retire_inventory_item: {
         Args: { _inventory_id: string; _reason?: string }
         Returns: undefined
       }
+      revoke_calendar_feed: { Args: never; Returns: undefined }
       revoke_delegation: { Args: { _id: string }; Returns: undefined }
       revoke_dog_access: { Args: { _access_id: string }; Returns: undefined }
+      rotate_calendar_feed: { Args: never; Returns: string }
       run_daily_reminders: { Args: never; Returns: undefined }
       run_weekly_bureau_digest: { Args: never; Returns: undefined }
       set_pass_validator: { Args: { _active: boolean }; Returns: Json }

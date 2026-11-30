@@ -21,7 +21,9 @@ export const INVENTORY_CONDITIONS = [
 ] as const;
 
 export const RESERVATION_STATUS_LABEL: Record<string, string> = {
-  ACTIVE: "En cours",
+  REQUESTED: "Demandé — en attente du Bureau",
+  ACTIVE: "Réservé",
+  REFUSED: "Non retenu",
   RETURNED: "Rendu",
   CANCELLED: "Annulé",
 };

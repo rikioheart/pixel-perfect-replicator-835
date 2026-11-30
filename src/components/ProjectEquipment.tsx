@@ -21,7 +21,12 @@ const errText = (e: Error) =>
  * Matériel d'un projet, depuis sa fiche : réservations en cours et réservation rapide.
  * Bureau et coordinateurs du projet ; la base revérifie droits, visibilité et stock (anti-surréservation).
  */
-export function ProjectEquipment({ projectId }: { projectId: string }) {
+type EquipmentContext = { projectId?: string; activityId?: string; eventId?: string; taskId?: string; title?: string };
+
+export function ProjectEquipment({ projectId, activityId, eventId, taskId, title }: EquipmentContext) {
+  const [col, ctxId] = projectId ? (["project_id", projectId] as const) : activityId ? (["activity_id", activityId] as const)
+    : eventId ? (["event_id", eventId] as const) : (["task_id", taskId ?? ""] as const);
+  const heading = title ?? (projectId ? "Matériel du projet" : "Matériel");
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState({ itemId: "", quantity: "1", start: today(), end: "", notes: "" });
@@ -36,12 +41,12 @@ export function ProjectEquipment({ projectId }: { projectId: string }) {
   });
 
   const { data: reservations = [] } = useQuery({
-    queryKey: ["inventory-reservations", "project", projectId],
+    queryKey: ["inventory-reservations", col, ctxId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("inventory_reservations")
         .select("id, inventory_id, quantity, start_date, end_date, status, notes")
-        .eq("project_id", projectId)
+        .eq(col, ctxId)
         .order("start_date", { ascending: false });
       if (error) throw error;
       return data ?? [];
@@ -71,21 +76,23 @@ export function ProjectEquipment({ projectId }: { projectId: string }) {
   const reserve = useMutation({
     mutationFn: async () => {
       if (!draft.itemId) throw new Error("Choisissez le matériel.");
-      const values = { projectId, quantity: Number(draft.quantity), startDate: draft.start, endDate: draft.end || null };
+      const values = { projectId: ctxId, quantity: Number(draft.quantity), startDate: draft.start, endDate: draft.end || null };
       const problem = validateReservationDraft(values, available ?? 0);
       if (problem) throw new Error(problem);
       const { error } = await supabase.from("inventory_reservations").insert({
         inventory_id: draft.itemId,
-        project_id: projectId,
+        ...(col === "project_id" ? { project_id: ctxId } : col === "activity_id" ? { activity_id: ctxId } : col === "event_id" ? { event_id: ctxId } : { task_id: ctxId }),
         quantity: values.quantity,
         start_date: values.startDate,
         end_date: values.endDate,
         notes: draft.notes.trim() || null,
       });
       if (error) throw error;
+      const { data } = await supabase.from("inventory_reservations").select("status").eq(col, ctxId).order("created_at", { ascending: false }).limit(1).maybeSingle();
+      return data?.status;
     },
-    onSuccess: () => {
-      toast.success("Matériel réservé pour le projet.");
+    onSuccess: (status) => {
+      toast.success(status === "REQUESTED" ? "Demande envoyée : le Bureau vous répond dans vos alertes." : "Matériel réservé.");
       setDraft({ itemId: "", quantity: "1", start: today(), end: "", notes: "" });
       setOpen(false);
       refresh();
@@ -103,21 +110,23 @@ export function ProjectEquipment({ projectId }: { projectId: string }) {
   });
 
   const nameOf = (id: string) => items.find((i) => i.id === id)?.name ?? "Matériel";
-  const active = reservations.filter((r) => r.status === "ACTIVE");
-  const past = reservations.filter((r) => r.status !== "ACTIVE");
+  const active = reservations.filter((r) => r.status === "ACTIVE" || r.status === "REQUESTED");
+  const past = reservations.filter((r) => r.status !== "ACTIVE" && r.status !== "REQUESTED");
 
   return (
     <section className="panel space-y-3 p-5" aria-labelledby="project-equipment-title">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="project-equipment-title" className="flex items-center gap-2 text-lg">
-          <Package className="size-4 text-primary" aria-hidden /> Matériel du projet
+          <Package className="size-4 text-primary" aria-hidden /> {heading}
         </h2>
         <span className="flex flex-wrap items-center gap-3">
-          <Link to="/inventory" search={{ projectId }} className="text-sm text-primary hover:underline">
-            Ouvrir l'inventaire
-          </Link>
+          {projectId ? (
+            <Link to="/inventory" search={{ projectId }} className="text-sm text-primary hover:underline">
+              Ouvrir l'inventaire
+            </Link>
+          ) : null}
           <Button size="sm" variant={open ? "outline" : "default"} onClick={() => setOpen((o) => !o)}>
-            {open ? "Fermer" : "Réserver du matériel"}
+            {open ? "Fermer" : "Demander du matériel"}
           </Button>
         </span>
       </div>
@@ -165,14 +174,14 @@ export function ProjectEquipment({ projectId }: { projectId: string }) {
           </div>
           <div className="sm:col-span-2">
             <Button type="submit" disabled={reserve.isPending || (Boolean(draft.itemId) && available === undefined)}>
-              Réserver pour ce projet
+              Envoyer
             </Button>
           </div>
         </form>
       ) : null}
 
       {active.length === 0 && past.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Aucun matériel réservé pour ce projet.</p>
+        <p className="text-sm text-muted-foreground">Aucun matériel demandé pour l'instant.</p>
       ) : (
         <ul className="divide-y divide-border text-sm">
           {[...active, ...past.slice(0, 5)].map((r) => (
@@ -197,6 +206,10 @@ export function ProjectEquipment({ projectId }: { projectId: string }) {
                       Annuler
                     </Button>
                   </>
+                ) : r.status === "REQUESTED" ? (
+                  <Button size="sm" variant="ghost" onClick={() => setStatus.mutate({ id: r.id, status: "CANCELLED" })}>
+                    Retirer la demande
+                  </Button>
                 ) : null}
               </span>
             </li>
