@@ -16,6 +16,11 @@ export const OCCUPYING: readonly string[] = ["PENDING", "CONFIRMED", "ATTENDED",
 /** Statuts encore « actifs » pour le membre (il peut annuler). */
 export const isActiveRegistration = (s: string | null | undefined) => s === "PENDING" || s === "CONFIRMED" || s === "WAITLIST";
 
+/** The Bureau guard preserves supplied decision metadata; other validators are stamped again by the DB. */
+export function registrationDecision(status: "CONFIRMED" | "REJECTED", validatorId: string, now = new Date()) {
+  return { registration_status: status, validated_by: validatorId, validated_at: now.toISOString() };
+}
+
 /** Statut obtenu à l'inscription, identique à register_participation. */
 export function registrationOutcome(o: {
   requiresValidation: boolean;

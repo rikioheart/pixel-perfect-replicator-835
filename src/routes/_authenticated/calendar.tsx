@@ -12,6 +12,9 @@ import { EntityPeek, type PeekType } from "@/components/EntityPeek";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { InlineLoading } from "@/components/LoadingState";
+import { useAuth } from "@/hooks/useAuth";
+import { calendarDay, isCalendarTaskActive, moveCalendarMonth } from "@/lib/calendar-dates";
+import { humanizeError } from "@/lib/user-messages";
 
 export const Route = createFileRoute("/_authenticated/calendar")({
   head: () => ({
@@ -39,39 +42,45 @@ const KINDS: Record<Kind, { label: string; icon: typeof CalendarRange; peek?: Pe
   PROJECT: { label: "Projets", icon: FolderKanban, peek: "project" },
 };
 
-type Item = { id: string; rawId: string; kind: Kind; title: string; date: string; detail: string };
+type Item = { id: string; rawId: string; kind: Kind; title: string; date: string; detail: string; cancelled?: boolean };
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 /** Les éléments viennent de leurs tables métier (RLS appliquée) : aucune copie « calendrier ». */
 function CalendarPage() {
+  const { user } = useAuth();
   const [active, setActive] = useState<Record<Kind, boolean>>({
     ACTIVITY: true, EVENT: true, FORMATION: true, TASK: true, PROJECT: true,
   });
   const [view, setView] = useState<View>("list");
   const [cursor, setCursor] = useState(() => new Date());
 
-  const { data: items = [], isLoading } = useQuery({
-    queryKey: ["shared-calendar"],
+  const { data: items = [], isLoading, error, refetch } = useQuery({
+    queryKey: ["shared-calendar", user?.id],
+    enabled: Boolean(user?.id),
     queryFn: async (): Promise<Item[]> => {
       const [a, e, f, t, p] = await Promise.all([
-        supabase.from("activities").select("id, title, date, location, category"),
-        supabase.from("events").select("id, title, start_date, location, visibility"),
-        supabase.from("formations").select("id, title, date, start_time, location"),
-        supabase.from("tasks").select("id, title, deadline, status").not("deadline", "is", null).neq("status", "DONE"),
-        supabase.from("projects").select("id, title, deadline").not("deadline", "is", null).is("archived_at", null),
+        supabase.from("activities").select("id, title, date, location, category, status").order("date").limit(1000),
+        supabase.from("events").select("id, title, start_date, location, status").order("start_date").limit(1000),
+        supabase.from("formations").select("id, title, date, start_time, location").order("date").limit(1000),
+        supabase.from("tasks").select("id, title, deadline, status").not("deadline", "is", null).order("deadline").limit(1000),
+        supabase.from("projects").select("id, title, deadline").not("deadline", "is", null).is("archived_at", null).order("deadline").limit(1000),
       ]);
-      const out: Item[] = [
-        ...(a.data ?? []).filter((x) => x.date).map((x) => ({ id: `a-${x.id}`, rawId: x.id, kind: "ACTIVITY" as const, title: x.title,
-          date: x.date!.slice(0, 10), detail: [x.category, x.location].filter(Boolean).join(" · ") })),
-        ...(e.data ?? []).filter((x) => x.start_date).map((x) => ({ id: `e-${x.id}`, rawId: x.id, kind: "EVENT" as const, title: x.title,
-          date: x.start_date!.slice(0, 10), detail: x.location ?? "" })),
-        ...(f.data ?? []).filter((x) => x.date).map((x) => ({ id: `f-${x.id}`, rawId: x.id, kind: "FORMATION" as const, title: x.title,
-          date: x.date!.slice(0, 10), detail: [x.start_time, x.location].filter(Boolean).join(" · ") })),
-        ...(t.data ?? []).map((x) => ({ id: `k-${x.id}`, rawId: x.id, kind: "TASK" as const, title: x.title, date: x.deadline!, detail: "échéance de tâche" })),
-        ...(p.data ?? []).map((x) => ({ id: `p-${x.id}`, rawId: x.id, kind: "PROJECT" as const, title: x.title, date: x.deadline!, detail: "échéance de projet" })),
-      ];
-      return out.sort((x, y) => (x.date < y.date ? -1 : 1));
+      for (const result of [a, e, f, t, p]) {
+        if (result.error) throw result.error;
+        if (result.data?.length === 1000) throw new Error("Le calendrier contient trop d’éléments pour être affiché intégralement.");
+      }
+      const out: Item[] = [];
+      const add = (id: string, kind: Kind, title: string, value: string | null, detail: string, cancelled = false) => {
+        const date = calendarDay(value);
+        if (date) out.push({ id: `${kind}-${id}`, rawId: id, kind, title, date, detail, cancelled });
+      };
+      for (const x of a.data ?? []) add(x.id, "ACTIVITY", x.title, x.date, [x.category, x.location].filter(Boolean).join(" · "), x.status === "CANCELLED");
+      for (const x of e.data ?? []) add(x.id, "EVENT", x.title, x.start_date, x.location ?? "", x.status === "CANCELLED");
+      for (const x of f.data ?? []) add(x.id, "FORMATION", x.title, x.date, [x.start_time, x.location].filter(Boolean).join(" · "));
+      for (const x of t.data ?? []) if (isCalendarTaskActive(x.status)) add(x.id, "TASK", x.title, x.deadline, "échéance de tâche");
+      for (const x of p.data ?? []) add(x.id, "PROJECT", x.title, x.deadline, "échéance de projet");
+      return out.sort((x, y) => x.date.localeCompare(y.date));
     },
   });
 
@@ -94,22 +103,22 @@ function CalendarPage() {
 
   const move = (dir: number) => {
     const d = new Date(cursor);
-    if (view === "week") d.setDate(d.getDate() + 7 * dir); else d.setMonth(d.getMonth() + dir);
-    setCursor(d);
+    if (view === "week") { d.setDate(d.getDate() + 7 * dir); setCursor(d); }
+    else setCursor(moveCalendarMonth(cursor, dir));
   };
-  const today = iso(new Date());
+  const today = calendarDay(new Date().toISOString()) ?? iso(new Date());
   const upcoming = [...byDay.entries()].filter(([d]) => d >= today);
 
   const Chip = ({ item, compact }: { item: Item; compact?: boolean }) => {
     const K = KINDS[item.kind];
     const Icon = K.icon;
     // Inside EntityPeek the trigger is already a button: render a span to avoid nested buttons.
-    const Tag = K.peek ? "span" : "button";
+    const Tag = "span";
     const body = (
-      <Tag {...(K.peek ? {} : { type: "button" as const })} className={`flex w-full min-w-0 items-center gap-2 rounded-lg border bg-card text-left ${compact ? "px-1.5 py-1" : "px-4 py-3"} border-border hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring`}>
+      <Tag className={`flex w-full min-w-0 items-center gap-2 rounded-lg border bg-card text-left ${compact ? "px-1.5 py-1" : "px-4 py-3"} border-border hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring`}>
         <Icon className="size-3.5 shrink-0 text-primary" aria-hidden />
         <span className="min-w-0">
-          <span title={item.title} className={`block truncate font-semibold ${compact ? "text-xs" : "text-sm"}`}>{item.title}</span>
+          <span title={item.title} className={`block truncate font-semibold ${compact ? "text-xs" : "text-sm"}`}>{item.cancelled ? "Annulé — " : ""}{item.title}</span>
           {!compact && <span className="block truncate text-xs text-muted-foreground">{K.label}{item.detail ? ` · ${item.detail}` : ""}</span>}
         </span>
       </Tag>
@@ -118,7 +127,7 @@ function CalendarPage() {
   };
 
   return (
-    <AppShell title="Calendrier associatif" subtitle="Chaque élément vient de sa source : rien n'est recopié, et vous ne voyez que ce qui vous est autorisé.">
+    <AppShell title="Calendrier associatif">
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div role="group" aria-label="Vue" className="flex gap-1">
           {(["list", "week", "month"] as View[]).map((v) => (
@@ -132,7 +141,7 @@ function CalendarPage() {
             <Button size="icon" variant="ghost" onClick={() => move(-1)} aria-label="Période précédente"><ChevronLeft className="size-4" /></Button>
             <span className="min-w-36 text-center text-sm font-semibold capitalize">
               {view === "month" ? cursor.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })
-                : `Semaine du ${days[0]!.toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}`}
+                : `Semaine du ${days[0]?.toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}`}
             </span>
             <Button size="icon" variant="ghost" onClick={() => move(1)} aria-label="Période suivante"><ChevronRight className="size-4" /></Button>
           </div>
@@ -152,6 +161,11 @@ function CalendarPage() {
 
       {isLoading ? (
         <InlineLoading label="Chargement du calendrier…" />
+      ) : error ? (
+        <div className="space-y-2 py-4">
+          <p role="alert" className="text-sm text-destructive">{humanizeError(error, "Le calendrier n’a pas pu être chargé.")}</p>
+          <Button variant="outline" onClick={() => void refetch()}>Réessayer</Button>
+        </div>
       ) : view === "list" ? (
         upcoming.length === 0 ? (
           <EmptyState art="resting" title="Rien de prévu pour l'instant" message="Dès qu'une activité, une réservation ou une échéance est planifiée, elle apparaît ici." />

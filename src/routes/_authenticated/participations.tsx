@@ -6,6 +6,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { LoadingState } from "@/components/LoadingState";
 import { EntityPeek } from "@/components/EntityPeek";
+import { REGISTRATION_STATUS_LABEL } from "@/lib/registrations";
+import { humanizeError } from "@/lib/user-messages";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/participations")({
   head: () => ({
@@ -38,18 +41,19 @@ const ROLE_LABELS: Record<string, string> = {
 function ParticipationsPage() {
   const { user } = useAuth();
 
-  const { data: items = [], isLoading } = useQuery({
+  const { data: items = [], isLoading, error, refetch } = useQuery({
     queryKey: ["my-participations", user?.id],
     enabled: Boolean(user?.id),
     queryFn: async () => {
       if (!user) return [];
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("participations")
         .select(
           "id, role, registration_status, created_at, activity_id, event_id, activities(title, date, location), events(title, start_date, location)",
         )
         .eq("user_id", user.id)
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false }).limit(500);
+      if (error) throw error;
 
       return (data ?? []).map((row) => {
         const activity = row.activities as { title: string; date: string | null; location: string | null } | null;
@@ -61,7 +65,8 @@ function ParticipationsPage() {
           title: activity?.title ?? event?.title ?? "Inscription",
           date: activity?.date ?? event?.start_date ?? null,
           location: activity?.location ?? event?.location ?? null,
-          link: row.event_id ? `/events/${row.event_id}` : "/activities",
+          activityId: row.activity_id,
+          eventId: row.event_id,
         };
       });
     },
@@ -74,6 +79,11 @@ function ParticipationsPage() {
     >
       {isLoading ? (
         <LoadingState rows={4} />
+      ) : error ? (
+        <div className="space-y-2">
+          <p role="alert" className="text-sm text-destructive">{humanizeError(error)}</p>
+          <Button variant="outline" onClick={() => void refetch()}>Réessayer</Button>
+        </div>
       ) : items.length === 0 ? (
         <EmptyState
           art="resting" title="Aucune inscription pour l'instant"
@@ -103,9 +113,10 @@ function ParticipationsPage() {
               </div>
               <div className="flex items-center gap-2">
                 <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
-                  {item.status === "CONFIRMED" ? "Confirmée" : "En attente"}
+                  {REGISTRATION_STATUS_LABEL[item.status] ?? item.status}
                 </span>
-                <Link to={item.link} className="text-xs font-semibold text-primary hover:underline">Ouvrir</Link>
+                {item.eventId ? <Link to="/events/$eventId" params={{ eventId: item.eventId }} className="text-xs font-semibold text-primary hover:underline">Ouvrir</Link>
+                  : item.activityId ? <Link to="/activities/$activityId" params={{ activityId: item.activityId }} className="text-xs font-semibold text-primary hover:underline">Ouvrir</Link> : null}
               </div>
             </div>
           ))}

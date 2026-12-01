@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { cancelReasonProblem, promoteFromWaitlist, registrationOutcome } from "./registrations";
+import { cancelReasonProblem, promoteFromWaitlist, registrationOutcome, registrationDecision } from "./registrations";
 
 const base = { requiresValidation: false, capacity: 10, taken: 0, people: 1, waitlistEnabled: true };
+
+it("includes the Bureau validator and date needed by the decision notification trigger", () => {
+  expect(registrationDecision("CONFIRMED", "bureau-id", new Date("2026-12-01T19:00:00Z"))).toEqual({
+    registration_status: "CONFIRMED", validated_by: "bureau-id", validated_at: "2026-12-01T19:00:00.000Z",
+  });
+});
 
 describe("registrationOutcome", () => {
   it("confirme directement sans validation requise tant qu'il reste des places", () => {

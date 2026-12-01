@@ -7,6 +7,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { humanizeError } from "@/lib/user-messages";
+import { useAuth } from "@/hooks/useAuth";
+import { InlineLoading } from "@/components/LoadingState";
+import { refreshRegistrations } from "@/lib/registration-cache";
+import { registrationDecision } from "@/lib/registrations";
 
 /**
  * File « Inscriptions à valider » : Bureau (toutes) ou référent/organisateur (les siennes).
@@ -14,10 +18,12 @@ import { humanizeError } from "@/lib/user-messages";
  */
 export function RegistrationsQueue({ activityId, eventId, hideWhenEmpty = false }: { activityId?: string; eventId?: string; hideWhenEmpty?: boolean }) {
   const qc = useQueryClient();
+  const { user } = useAuth();
   const [refusing, setRefusing] = useState<string | null>(null);
   const [note, setNote] = useState("");
-  const { data = [], isLoading } = useQuery({
-    queryKey: ["registrations-to-validate"],
+  const { data = [], isLoading, error, refetch } = useQuery({
+    queryKey: ["registrations-to-validate", user?.id],
+    enabled: Boolean(user?.id),
     queryFn: async () => {
       const { data, error } = await supabase.rpc("registrations_to_validate");
       if (error) throw error;
@@ -28,20 +34,29 @@ export function RegistrationsQueue({ activityId, eventId, hideWhenEmpty = false 
 
   const decide = useMutation({
     mutationFn: async ({ id, status, message }: { id: string; status: "CONFIRMED" | "REJECTED"; message?: string }) => {
-      const patch: { registration_status: string; notes?: string } = { registration_status: status };
+      if (!user?.id) throw new Error("Reconnectez-vous pour prendre cette décision.");
+      const patch: ReturnType<typeof registrationDecision> & { notes?: string } = registrationDecision(status, user.id);
       if (message?.trim()) patch.notes = message.trim().slice(0, 500);
-      const { error } = await supabase.from("participations").update(patch).eq("id", id);
+      const { error } = await supabase.from("participations").update(patch).eq("id", id)
+        .eq("registration_status", "PENDING").select("id").single();
       if (error) throw error;
     },
     onSuccess: (_d, v) => {
       toast.success(v.status === "CONFIRMED" ? "Inscription confirmée. La personne est prévenue." : "Inscription non retenue. La personne est prévenue.");
       setRefusing(null); setNote("");
-      for (const k of ["registrations-to-validate", "participations", "event-participations", "spots"]) void qc.invalidateQueries({ queryKey: [k] });
+      void refreshRegistrations(qc);
     },
     onError: (e: Error) => toast.error(humanizeError(e)),
   });
 
-  if (isLoading || (hideWhenEmpty && rows.length === 0)) return null;
+  if (isLoading) return <InlineLoading label="Chargement des inscriptions…" />;
+  if (error) return (
+    <section className="space-y-2 py-4">
+      <p role="alert" className="text-sm text-destructive">{humanizeError(error, "Les inscriptions n’ont pas pu être chargées.")}</p>
+      <Button variant="outline" size="sm" onClick={() => void refetch()}>Réessayer</Button>
+    </section>
+  );
+  if (hideWhenEmpty && rows.length === 0) return null;
   return (
     <section className="panel space-y-3 p-5" aria-labelledby="regq-title">
       <h2 id="regq-title" className="text-lg">Inscriptions à valider {rows.length ? `(${rows.length})` : ""}</h2>
@@ -51,7 +66,7 @@ export function RegistrationsQueue({ activityId, eventId, hideWhenEmpty = false 
         <ul className="divide-y divide-border text-sm">
           {rows.map((r) => (
             <li key={r.id} className="space-y-2 py-3">
-              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+              <div className="grid items-start gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
                 <div className="min-w-0">
                   <p className="font-medium">{r.member_name}</p>
                   {!activityId && !eventId ? (
@@ -71,7 +86,7 @@ export function RegistrationsQueue({ activityId, eventId, hideWhenEmpty = false 
                   </p>
                   {r.notes ? <p className="mt-1 text-xs italic text-muted-foreground">« {r.notes} »</p> : null}
                 </div>
-                <div className="flex shrink-0 gap-2">
+                <div className="flex flex-wrap justify-end gap-2">
                   <Button size="sm" className="gap-1" disabled={decide.isPending} onClick={() => decide.mutate({ id: r.id, status: "CONFIRMED" })}>
                     <Check className="size-4" aria-hidden />Confirmer
                   </Button>

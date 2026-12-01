@@ -22,6 +22,7 @@ import { REGISTRATION_STATUS_LABEL, isActiveRegistration } from "@/lib/registrat
 import { RegistrationsQueue } from "@/components/RegistrationsQueue";
 import { CancelTargetDialog, CancelledNotice, useCanManageRegistrations } from "@/components/CancelTargetDialog";
 import { ProjectEquipment } from "@/components/ProjectEquipment";
+import { refreshRegistrations } from "@/lib/registration-cache";
 
 export const Route = createFileRoute("/_authenticated/activities/$activityId")({
   head: () => ({
@@ -57,9 +58,10 @@ function ActivityDetail() {
     queryKey: ["activity-people", a?.professional_id, a?.referent_id],
     enabled: Boolean(a),
     queryFn: async () => {
+      if (!a) return { pro: null, ref: null };
       const [pro, ref] = await Promise.all([
-        a!.professional_id ? supabase.from("professional_public_profile").select("display_name,slug,status").eq("profile_id", a!.professional_id).maybeSingle() : Promise.resolve({ data: null }),
-        a!.referent_id ? supabase.from("profiles").select("display_name,first_name").eq("id", a!.referent_id).maybeSingle() : Promise.resolve({ data: null }),
+        a.professional_id ? supabase.from("professional_public_profile").select("display_name,slug,status").eq("profile_id", a.professional_id).maybeSingle() : Promise.resolve({ data: null }),
+        a.referent_id ? supabase.from("profiles").select("display_name,first_name").eq("id", a.referent_id).maybeSingle() : Promise.resolve({ data: null }),
       ]);
       return { pro: pro.data, ref: ref.data };
     },
@@ -68,17 +70,21 @@ function ActivityDetail() {
     queryKey: ["participations", user?.id, activityId],
     enabled: Boolean(user?.id),
     queryFn: async () => {
-      const { data } = await supabase.from("participations").select("id,registration_status").eq("user_id", user!.id).eq("activity_id", activityId)
+      if (!user?.id) return null;
+      const { data, error } = await supabase.from("participations").select("id,registration_status").eq("user_id", user.id).eq("activity_id", activityId)
         .in("registration_status", ["PENDING", "CONFIRMED", "WAITLIST", "ATTENDED", "VALIDATED"]).order("registered_at", { ascending: false }).limit(1).maybeSingle();
+      if (error) throw error;
       return data;
     },
   });
   const cancel = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("participations").update({ registration_status: "CANCELLED" }).eq("id", mine!.id);
+      if (!mine || !isActiveRegistration(mine.registration_status)) throw new Error("Cette inscription n’est plus annulable.");
+      const { error } = await supabase.from("participations").update({ registration_status: "CANCELLED" }).eq("id", mine.id)
+        .in("registration_status", ["PENDING", "CONFIRMED", "WAITLIST"]).select("id").single();
       if (error) throw error;
     },
-    onSuccess: () => { toast.success("Inscription annulée. Votre place revient à la personne suivante."); void qc.invalidateQueries({ queryKey: ["participations"] }); void qc.invalidateQueries({ queryKey: ["spots"] }); },
+    onSuccess: () => { toast.success("Votre inscription est annulée."); void refreshRegistrations(qc); },
     onError: (e: Error) => toast.error(humanizeError(e)),
   });
 
@@ -104,7 +110,7 @@ function ActivityDetail() {
             </p>
             <PlaceInfo location={a.location} address={a.address} />
             <WeatherHint place={a.address || a.location} date={a.date} />
-            {a.date ? <AddToAgenda item={{ uid: `activity-${a.id}`, title: a.title, start: a.date, location: [a.location, a.address].filter(Boolean).join(", ") || null, description: a.description, url: `${window.location.origin}/activities/${a.id}` }} /> : null}
+            {a.date && a.status !== "CANCELLED" ? <AddToAgenda item={{ uid: `activity-${a.id}`, title: a.title, start: a.date, location: [a.location, a.address].filter(Boolean).join(", ") || null, description: a.description, url: `${window.location.origin}/activities/${a.id}` }} /> : null}
             <p className="flex items-center gap-2"><Dog className="size-4 text-muted-foreground" aria-hidden /> {DOG_POLICY_LABEL[a.dog_policy]}{a.max_dogs ? ` (${a.max_dogs} max.)` : ""}</p>
             <p><span className="font-medium">{Number(a.price_member).toFixed(2)} €</span> adhérent · {Number(a.price_public).toFixed(2)} € public</p>
             {people?.pro ? (

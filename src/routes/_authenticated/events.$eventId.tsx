@@ -24,6 +24,7 @@ import { REGISTRATION_STATUS_LABEL, isActiveRegistration } from "@/lib/registrat
 import { RegistrationsQueue } from "@/components/RegistrationsQueue";
 import { CancelTargetDialog, CancelledNotice, useCanManageRegistrations } from "@/components/CancelTargetDialog";
 import { ProjectEquipment } from "@/components/ProjectEquipment";
+import { refreshRegistrations } from "@/lib/registration-cache";
 
 export const Route = createFileRoute("/_authenticated/events/$eventId")({
   head: () => ({
@@ -97,16 +98,16 @@ function EventDetailPage() {
   const toggle = useMutation({
     mutationFn: async () => {
       if (mine) {
-        const { error } = await supabase.from("participations").update({ registration_status: "CANCELLED" }).eq("id", mine.id);
+        const { error } = await supabase.from("participations").update({ registration_status: "CANCELLED" }).eq("id", mine.id)
+          .in("registration_status", ["PENDING", "CONFIRMED", "WAITLIST"]).select("id").single();
         if (error) throw error;
         return;
       }
       setWizard(true);
     },
     onSuccess: () => {
-      if (mine) toast.success("Inscription annulée. Votre place revient à la personne suivante.");
-      void queryClient.invalidateQueries({ queryKey: ["event-participations", eventId] });
-      void queryClient.invalidateQueries({ queryKey: ["spots"] });
+      if (mine) toast.success("Votre inscription est annulée.");
+      void refreshRegistrations(queryClient);
     },
     onError: (error: Error) => toast.error(humanizeError(error)),
   });
@@ -166,7 +167,7 @@ function EventDetailPage() {
             </p>
             <PlaceInfo location={event.location} address={event.address} />
             <WeatherHint place={event.address || event.location} date={event.start_date} />
-            {event.start_date ? <AddToAgenda item={{ uid: `event-${event.id}`, title: event.title, start: event.start_date, end: event.end_date, location: [event.location, event.address].filter(Boolean).join(", ") || null, description: event.description, url: `${window.location.origin}/events/${event.id}` }} /> : null}
+            {event.start_date && event.status !== "CANCELLED" ? <AddToAgenda item={{ uid: `event-${event.id}`, title: event.title, start: event.start_date, end: event.end_date, location: [event.location, event.address].filter(Boolean).join(", ") || null, description: event.description, url: `${window.location.origin}/events/${event.id}` }} /> : null}
             {mine ? <Badge>{REGISTRATION_STATUS_LABEL[mine.registration_status] ?? mine.registration_status}</Badge> : null}
             <SpotsBadge spots={spots} />
             {event.status !== "CANCELLED" ? (

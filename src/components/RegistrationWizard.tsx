@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { SidePanel } from "@/components/SidePanel";
 import { humanizeError } from "@/lib/user-messages";
+import { refreshRegistrations } from "@/lib/registration-cache";
 
 type Target = {
   activityId?: string;
@@ -74,9 +75,7 @@ export function RegistrationWizard({ open, onOpenChange, target }: { open: boole
     },
     onSuccess: (status) => {
       setResult(status);
-      void qc.invalidateQueries({ queryKey: ["participations"] });
-      void qc.invalidateQueries({ queryKey: ["spots"] });
-      void qc.invalidateQueries({ queryKey: ["event-participations"] });
+      void refreshRegistrations(qc);
     },
     onError: (e: Error) => toast.error(humanizeError(e)),
   });
@@ -112,12 +111,12 @@ export function RegistrationWizard({ open, onOpenChange, target }: { open: boole
                   Vous pouvez vous inscrire seul·e. Pour inscrire d'autres personnes ou vos chiens, <Link to="/foyer" className="underline">créez votre foyer</Link>.
                 </p>
               ) : null}
-              {check(householdId === null, () => setHouseholdId(null), "Moi seul·e (sans foyer)", "none")}
+              {check(householdId === null, () => { setHouseholdId(null); setAdults(user ? [user.id] : []); setKids([]); setDogs([]); }, "Moi seul·e (sans foyer)", "none")}
               {households.map((h) => check(householdId === h.id, () => { setHouseholdId(h.id); setAdults(user ? [user.id] : []); setKids([]); setDogs([]); }, h.name, h.id))}
             </>
           ) : current === "Qui participe ?" ? (
             <>
-              {(hh?.adults ?? [{ user_id: user!.id, name: "Moi", role: "ADMIN" }]).map((a) => check(adults.includes(a.user_id), () => toggle(adults, setAdults, a.user_id), a.name, a.user_id))}
+              {(hh?.adults ?? (user ? [{ user_id: user.id, name: "Moi", role: "ADMIN" }] : [])).map((a) => check(adults.includes(a.user_id), () => toggle(adults, setAdults, a.user_id), a.name, a.user_id))}
               {(hh?.children ?? []).map((c) => check(kids.includes(c.id), () => toggle(kids, setKids, c.id), `${c.first_name} (${(RELATION_LABEL[c.relation] ?? "proche").toLowerCase()})`, c.id))}
               <p className="text-xs text-muted-foreground">Les enfants n'ont pas besoin de compte. Chaque personne compte pour une place.</p>
             </>

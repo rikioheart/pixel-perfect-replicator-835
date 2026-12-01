@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CANCEL_REASON_MAX, cancelReasonProblem } from "@/lib/registrations";
 import { humanizeError } from "@/lib/user-messages";
+import { refreshRegistrations } from "@/lib/registration-cache";
 
 /** Responsable ou Bureau : peut-il valider les inscriptions et annuler ce rendez-vous ? (vérifié en base) */
 export function useCanManageRegistrations(target: { activityId?: string; eventId?: string }) {
@@ -18,8 +19,9 @@ export function useCanManageRegistrations(target: { activityId?: string; eventId
     queryKey: ["can-validate-registration", user?.id, target.activityId ?? target.eventId],
     enabled: Boolean(user?.id),
     queryFn: async () => {
+      if (!user?.id) return false;
       const { data, error } = await supabase.rpc("can_validate_registration", {
-        _user_id: user!.id, _activity_id: target.activityId ?? null, _event_id: target.eventId ?? null,
+        _user_id: user.id, _activity_id: target.activityId ?? null, _event_id: target.eventId ?? null,
       } as never);
       if (error) return false;
       return Boolean(data);
@@ -46,8 +48,7 @@ export function CancelTargetDialog({ activityId, eventId, title }: { activityId?
       const freed = r.material_released + r.terrain_released;
       toast.success(`Rendez-vous annulé. ${r.notified} personne(s) prévenue(s)${freed ? `, ${freed} réservation(s) libérée(s)` : ""}.`);
       setOpen(false); setReason("");
-      for (const k of ["activity", "event", "activities", "events", "participations", "event-participations", "spots", "registrations-to-validate", "inventory-reservations"])
-        void qc.invalidateQueries({ queryKey: [k] });
+      void refreshRegistrations(qc);
     },
     onError: (e: Error) => toast.error(humanizeError(e)),
   });
