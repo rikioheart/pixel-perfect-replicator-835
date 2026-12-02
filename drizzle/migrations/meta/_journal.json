@@ -603,6 +603,20 @@
       "when": 1796216199992,
       "tag": "0085_blog_editorial_review",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1796217723072,
+      "tag": "0086_comment_moderation",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1796217752529,
+      "tag": "0087_comment_report_link",
+      "breakpoints": true
     }
   ]
 }

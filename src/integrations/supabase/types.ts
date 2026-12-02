@@ -690,6 +690,13 @@ export type Database = {
           entity_id: string
           entity_type: string
           id: string
+          moderated_at: string | null
+          moderated_by: string | null
+          moderation_note: string | null
+          moderation_status: string
+          report_reason: string | null
+          reported_at: string | null
+          reported_by: string | null
           sensitivity: string
           updated_at: string
         }
@@ -701,6 +708,13 @@ export type Database = {
           entity_id: string
           entity_type: string
           id?: string
+          moderated_at?: string | null
+          moderated_by?: string | null
+          moderation_note?: string | null
+          moderation_status?: string
+          report_reason?: string | null
+          reported_at?: string | null
+          reported_by?: string | null
           sensitivity?: string
           updated_at?: string
         }
@@ -711,6 +725,13 @@ export type Database = {
           entity_id?: string
           entity_type?: string
           id?: string
+          moderated_at?: string | null
+          moderated_by?: string | null
+          moderation_note?: string | null
+          moderation_status?: string
+          report_reason?: string | null
+          reported_at?: string | null
+          reported_by?: string | null
           sensitivity?: string
           updated_at?: string
         }
@@ -5371,6 +5392,10 @@ export type Database = {
           title: string
         }[]
       }
+      moderate_comment: {
+        Args: { _action: string; _comment_id: string; _note?: string }
+        Returns: undefined
+      }
       my_account_deletion_check: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -5510,6 +5535,10 @@ export type Database = {
           target_title: string
           user_id: string
         }[]
+      }
+      report_comment: {
+        Args: { _comment_id: string; _reason: string }
+        Returns: undefined
       }
       request_account_deletion: { Args: { _confirm: string }; Returns: Json }
       resolve_member_from_qr: { Args: { _scanned_code: string }; Returns: Json }

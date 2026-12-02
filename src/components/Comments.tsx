@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { MessageSquare, Trash2 } from "lucide-react";
+import { EyeOff, Flag, MessageSquare, RotateCcw, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,9 @@ type CommentRow = {
   body: string;
   author_id: string;
   created_at: string;
+  moderation_status: "VISIBLE" | "REPORTED" | "HIDDEN";
+  moderation_note: string | null;
+  report_reason: string | null;
   profiles: { display_name: string | null; first_name: string | null; last_name: string | null } | null;
 };
 
@@ -54,7 +57,7 @@ export function Comments({
     queryFn: async () => {
       const { data, error } = await supabase
         .from("comments")
-        .select("id, body, author_id, created_at, profiles(display_name, first_name, last_name)")
+        .select("id, body, author_id, created_at, moderation_status, moderation_note, report_reason, profiles(display_name, first_name, last_name)")
         .eq("entity_type", entityType)
         .eq("entity_id", entityId)
         .order("created_at", { ascending: true });
@@ -92,6 +95,35 @@ export function Comments({
     onError: (error: Error) => toast.error(humanizeError(error)),
   });
 
+  const [reporting, setReporting] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
+
+  const report = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc("report_comment", { _comment_id: id, _reason: reason.trim() });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      setReporting(null);
+      setReason("");
+      toast.success("Merci, le Bureau va regarder ce message.");
+      void queryClient.invalidateQueries({ queryKey });
+    },
+    onError: (error: Error) => toast.error(humanizeError(error)),
+  });
+
+  const moderate = useMutation({
+    mutationFn: async ({ id, action, note }: { id: string; action: "HIDE" | "RESTORE"; note?: string }) => {
+      const { error } = await supabase.rpc("moderate_comment", { _comment_id: id, _action: action, ...(note ? { _note: note } : {}) });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey });
+      void queryClient.invalidateQueries({ queryKey: ["comments-moderation"] });
+    },
+    onError: (error: Error) => toast.error(humanizeError(error)),
+  });
+
   const nameOf = (row: CommentRow) =>
     row.profiles?.display_name ||
     `${row.profiles?.first_name ?? ""} ${row.profiles?.last_name ?? ""}`.trim() ||
@@ -125,6 +157,42 @@ export function Comments({
                       timeStyle: "short",
                     })}
                   </span>
+                  {comment.author_id !== user?.id && comment.moderation_status === "VISIBLE" ? (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Signaler le message"
+                      className="size-7"
+                      onClick={() => { setReporting(comment.id); setReason(""); }}
+                    >
+                      <Flag className="size-3.5" />
+                    </Button>
+                  ) : null}
+                  {isBureau && comment.moderation_status !== "HIDDEN" ? (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Masquer le message"
+                      className="size-7"
+                      onClick={() => {
+                        const note = window.prompt("Pourquoi masquer ce message ? (l'auteur sera prévenu)");
+                        if (note && note.trim().length >= 3) moderate.mutate({ id: comment.id, action: "HIDE", note: note.trim() });
+                      }}
+                    >
+                      <EyeOff className="size-3.5" />
+                    </Button>
+                  ) : null}
+                  {isBureau && comment.moderation_status !== "VISIBLE" ? (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Rétablir le message"
+                      className="size-7"
+                      onClick={() => moderate.mutate({ id: comment.id, action: "RESTORE" })}
+                    >
+                      <RotateCcw className="size-3.5" />
+                    </Button>
+                  ) : null}
                   {comment.author_id === user?.id || isBureau ? (
                     <Button
                       variant="ghost"
@@ -141,6 +209,33 @@ export function Comments({
               <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">
                 {comment.body}
               </p>
+              {comment.moderation_status === "HIDDEN" ? (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Masqué par le Bureau, visible seulement par l'auteur et le Bureau
+                  {comment.moderation_note ? ` — ${comment.moderation_note}` : ""}.
+                </p>
+              ) : comment.moderation_status === "REPORTED" && isBureau ? (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Signalé{comment.report_reason ? ` : ${comment.report_reason}` : ""}
+                </p>
+              ) : null}
+              {reporting === comment.id ? (
+                <div className="mt-2 space-y-2">
+                  <Textarea
+                    rows={2}
+                    aria-label="Motif du signalement"
+                    placeholder="Qu'est-ce qui vous gêne dans ce message ?"
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                  />
+                  <div className="flex justify-end gap-2">
+                    <Button size="sm" variant="ghost" onClick={() => setReporting(null)}>Annuler</Button>
+                    <Button size="sm" disabled={reason.trim().length < 3 || report.isPending} onClick={() => report.mutate(comment.id)}>
+                      Signaler au Bureau
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
             </li>
           ))}
         </ul>
