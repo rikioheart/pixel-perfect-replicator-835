@@ -54,3 +54,4 @@
 
 - Registrations: lifecycle PENDING/CONFIRMED/WAITLIST/REJECTED/CANCELLED; only register_participation inserts, members only cancel (never delete), validators = can_validate_registration (Bureau, referent, creator); waitlist promotion and alerts by triggers; target cancellation only via cancel_activity_or_event. Why: one DB-enforced lifecycle.
 - iCal feed: /api/public/calendar/<token>.ics via calendar_feed_items (anon, token hash only, owner's own items, stable UIDs). Material requests: inventory_reservations linked to project/activity/event/task; non-coordinators get REQUESTED, Bureau decides.
+- Journal : cycle DRAFT→IN_REVIEW→PUBLISHED/ARCHIVED imposé par guard_blog_publication ; l'auteur soumet/reprend, seul le Bureau publie ou renvoie (review_note) ; alertes par déclencheur notify_blog_review ; miroir client canChangeArticleStatus. Pourquoi : validation humaine traçable.

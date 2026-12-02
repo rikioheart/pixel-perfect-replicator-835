@@ -452,5 +452,6 @@ Limites : stockage local minimal, effacé à la déconnexion ; pas de dossiers c
 - [x] Lot 3 : examiner les quatre flux sans attendre de précisions ; corriger affichage, actualisation, dates et transport iCal ; tests locaux sans données réelles.
 - [ ] Lot 3 : recette des annulations et promotions sur la base isolée (pas sur les données membres).
 - [x] Lot 4 commencé : Journal existant (lecture, modification, aperçu Markdown, archivage Bureau), sans nouvelle page.
-- [ ] Lot 4 restant : cycle éditorial complet, médiathèque, historique commentaires, guides/fiches ; bloqué par crédits épuisés et recette isolée.
+- [x] Lot 4 : cycle de relecture du Journal (proposer/reprendre, publier ou renvoyer avec suggestions, alertes Bureau et auteur).
+- [ ] Lot 4 restant : médiathèque, historique commentaires, guides/fiches ; bloqué par crédits épuisés et recette isolée.
 - [x] Rapport des vérifications et limites restantes ; aucune publication (.lovable/qa/lots3-4-2026-12-01.md).

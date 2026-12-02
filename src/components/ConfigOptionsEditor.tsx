@@ -1,3 +1,4 @@
+import type { Database } from "@/integrations/supabase/types";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
@@ -62,7 +63,7 @@ export function ConfigOptionsEditor({ family, addPlaceholder = "Ex. Référent b
 
   const updateOption = useMutation({
     mutationFn: async ({ option, patch }: { option: ConfigOption; patch: Partial<ConfigOption> }) => {
-      const { error } = await supabase.from("config_options").update(patch).eq("id", option.id);
+      const { error } = await supabase.from("config_options").update(patch as Database["public"]["Tables"]["config_options"]["Update"]).eq("id", option.id);
       if (error) throw new Error(error.message);
       await logAudit({
         actorId: user?.id ?? null,
