@@ -687,6 +687,7 @@ export type Database = {
           author_id: string
           body: string
           created_at: string
+          edited_at: string | null
           entity_id: string
           entity_type: string
           id: string
@@ -705,6 +706,7 @@ export type Database = {
           author_id: string
           body: string
           created_at?: string
+          edited_at?: string | null
           entity_id: string
           entity_type: string
           id?: string
@@ -722,6 +724,7 @@ export type Database = {
           author_id?: string
           body?: string
           created_at?: string
+          edited_at?: string | null
           entity_id?: string
           entity_type?: string
           id?: string
@@ -2467,6 +2470,7 @@ export type Database = {
       }
       job_sheets: {
         Row: {
+          archived_at: string | null
           created_at: string
           daily_actions: string | null
           id: string
@@ -2480,6 +2484,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          archived_at?: string | null
           created_at?: string
           daily_actions?: string | null
           id?: string
@@ -2492,6 +2497,7 @@ export type Database = {
           visibility?: string
         }
         Update: {
+          archived_at?: string | null
           created_at?: string
           daily_actions?: string | null
           id?: string

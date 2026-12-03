@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { EyeOff, Flag, MessageSquare, RotateCcw, Trash2 } from "lucide-react";
+import { EyeOff, Flag, MessageSquare, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { canEditComment } from "@/lib/content-lifecycle";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ type CommentRow = {
   body: string;
   author_id: string;
   created_at: string;
+  edited_at: string | null;
   moderation_status: "VISIBLE" | "REPORTED" | "HIDDEN";
   moderation_note: string | null;
   report_reason: string | null;
@@ -57,7 +59,7 @@ export function Comments({
     queryFn: async () => {
       const { data, error } = await supabase
         .from("comments")
-        .select("id, body, author_id, created_at, moderation_status, moderation_note, report_reason, profiles(display_name, first_name, last_name)")
+        .select("id, body, author_id, created_at, edited_at, moderation_status, moderation_note, report_reason, profiles(display_name, first_name, last_name)")
         .eq("entity_type", entityType)
         .eq("entity_id", entityId)
         .order("created_at", { ascending: true });
@@ -92,6 +94,25 @@ export function Comments({
       if (error) throw error;
     },
     onSuccess: () => void queryClient.invalidateQueries({ queryKey }),
+    onError: (error: Error) => toast.error(humanizeError(error)),
+  });
+
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+
+  const edit = useMutation({
+    mutationFn: async (id: string) => {
+      const text = draft.trim();
+      if (text.length < 2) throw new Error("Le message est trop court.");
+      const { data, error } = await supabase.from("comments").update({ body: text }).eq("id", id).select("id");
+      if (error) throw error;
+      if (!data?.length) throw new Error("Ce message ne peut plus être modifié.");
+    },
+    onSuccess: () => {
+      setEditing(null);
+      toast.success("Message corrigé.");
+      void queryClient.invalidateQueries({ queryKey });
+    },
     onError: (error: Error) => toast.error(humanizeError(error)),
   });
 
@@ -193,6 +214,17 @@ export function Comments({
                       <RotateCcw className="size-3.5" />
                     </Button>
                   ) : null}
+                  {canEditComment(user?.id, comment) && editing !== comment.id ? (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Modifier le message"
+                      className="size-7"
+                      onClick={() => { setEditing(comment.id); setDraft(comment.body); }}
+                    >
+                      <Pencil className="size-3.5" />
+                    </Button>
+                  ) : null}
                   {comment.author_id === user?.id || isBureau ? (
                     <Button
                       variant="ghost"
@@ -206,9 +238,27 @@ export function Comments({
                   ) : null}
                 </div>
               </div>
-              <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">
-                {comment.body}
-              </p>
+              {editing === comment.id ? (
+                <div className="mt-2 space-y-2">
+                  <Textarea
+                    rows={3}
+                    aria-label="Corriger le message"
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                  />
+                  <div className="flex justify-end gap-2">
+                    <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>Annuler</Button>
+                    <Button size="sm" disabled={draft.trim().length < 2 || edit.isPending} onClick={() => edit.mutate(comment.id)}>
+                      Enregistrer
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">
+                  {comment.body}
+                  {comment.edited_at ? <span className="ml-1 text-xs italic">(modifié)</span> : null}
+                </p>
+              )}
               {comment.moderation_status === "HIDDEN" ? (
                 <p className="mt-2 text-xs text-muted-foreground">
                   Masqué par le Bureau, visible seulement par l'auteur et le Bureau

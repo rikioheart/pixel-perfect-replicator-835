@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { BookOpen, IdCard, LifeBuoy, Plus, Check, X, Trash2, Pencil, MessageCircleQuestion } from "lucide-react";
+import { Archive, ArchiveRestore, BookOpen, IdCard, LifeBuoy, Plus, Check, X, Trash2, Pencil, MessageCircleQuestion } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -31,6 +31,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { humanizeError } from "@/lib/user-messages";
+import { isGuideActive, isSheetActive } from "@/lib/content-lifecycle";
 
 // Chargé seulement à l'ouverture de l'onglet : la page des guides reste légère.
 const HelpAssistant = lazy(() => import("@/components/HelpAssistant"));
@@ -97,7 +98,8 @@ function HelpCenterPage() {
   const [tab, setTab] = useState<"GUIDES" | "ASSISTANT" | "SHEETS">(
     onglet === "assistant" ? "ASSISTANT" : onglet === "fiches" ? "SHEETS" : "GUIDES",
   );
-  const [toDelete, setToDelete] = useState<{ id: string; title: string } | null>(null);
+  const [toDelete, setToDelete] = useState<{ id: string; title: string; kind: "guide" | "sheet" } | null>(null);
+  const [showArchives, setShowArchives] = useState(false);
   useEffect(() => {
     if (onglet === "assistant") setTab("ASSISTANT");
     else if (onglet === "fiches") setTab("SHEETS");
@@ -107,6 +109,7 @@ function HelpCenterPage() {
   const [guide, setGuide] = useState<typeof emptyGuide | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheet, setSheet] = useState({
+    id: "",
     member_id: "",
     role_title: "",
     responsibilities: "",
@@ -154,12 +157,18 @@ function HelpCenterPage() {
     const term = search.trim().toLowerCase();
     return guides.filter(
       (item) =>
+        (showArchives ? !isGuideActive(item.status) : isGuideActive(item.status)) &&
         (moduleFilter === "ALL" || item.module === moduleFilter) &&
         (!term ||
           item.title.toLowerCase().includes(term) ||
           (item.summary ?? "").toLowerCase().includes(term)),
     );
-  }, [guides, moduleFilter, search]);
+  }, [guides, moduleFilter, search, showArchives]);
+
+  const visibleSheets = useMemo(
+    () => sheets.filter((item) => (showArchives ? !isSheetActive(item) : isSheetActive(item))),
+    [sheets, showArchives],
+  );
 
   const saveGuide = useMutation({
     mutationFn: async (value: typeof emptyGuide) => {
@@ -199,8 +208,10 @@ function HelpCenterPage() {
         .eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => {
-      toast.success("Guide mis à jour.");
+    onSuccess: (_data, { status }) => {
+      toast.success(
+        status === "ARCHIVED" ? "Guide archivé, vous pouvez le restaurer à tout moment." : "Guide mis à jour.",
+      );
       queryClient.invalidateQueries({ queryKey: ["help-guides"] });
     },
     onError: (error: Error) => toast.error(humanizeError(error)),
@@ -219,24 +230,56 @@ function HelpCenterPage() {
     onError: (error: Error) => toast.error(humanizeError(error)),
   });
 
+  const removeSheet = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("job_sheets").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      setToDelete(null);
+      toast.success("Fiche de poste supprimée.");
+      queryClient.invalidateQueries({ queryKey: ["job-sheets"] });
+    },
+    onError: (error: Error) => toast.error(humanizeError(error)),
+  });
+
+  const archiveSheet = useMutation({
+    mutationFn: async ({ id, archive }: { id: string; archive: boolean }) => {
+      const { error } = await supabase
+        .from("job_sheets")
+        .update({ archived_at: archive ? new Date().toISOString() : null })
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: (_data, { archive }) => {
+      toast.success(archive ? "Fiche archivée, vous pouvez la restaurer à tout moment." : "Fiche restaurée.");
+      queryClient.invalidateQueries({ queryKey: ["job-sheets"] });
+    },
+    onError: (error: Error) => toast.error(humanizeError(error)),
+  });
+
   const saveSheet = useMutation({
     mutationFn: async () => {
       if (!sheet.member_id) throw new Error("Sélectionnez le membre concerné.");
       if (sheet.role_title.trim().length < 3) throw new Error("Précisez l'intitulé du poste.");
-      const { error } = await supabase.from("job_sheets").insert({
+      const payload = {
         member_id: sheet.member_id,
         role_title: sheet.role_title.trim(),
         responsibilities: sheet.responsibilities || null,
         daily_actions: sheet.daily_actions || null,
         notes: sheet.notes || null,
         visibility: sheet.visibility,
-      });
+      };
+      const { error } = sheet.id
+        ? await supabase.from("job_sheets").update(payload).eq("id", sheet.id)
+        : await supabase.from("job_sheets").insert(payload);
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success("Fiche de poste publiée.");
+      toast.success(sheet.id ? "Fiche de poste mise à jour." : "Fiche de poste publiée.");
       setSheetOpen(false);
       setSheet({
+        id: "",
         member_id: "",
         role_title: "",
         responsibilities: "",
@@ -265,7 +308,14 @@ function HelpCenterPage() {
               <Plus className="mr-2 size-4" /> {isBureau ? "Nouveau guide" : "Proposer un guide"}
             </Button>
           ) : isBureau ? (
-            <Button size="sm" className="rounded-full" onClick={() => setSheetOpen(true)}>
+            <Button
+              size="sm"
+              className="rounded-full"
+              onClick={() => {
+                setSheet({ id: "", member_id: "", role_title: "", responsibilities: "", daily_actions: "", notes: "", visibility: "PRO_BUREAU" });
+                setSheetOpen(true);
+              }}
+            >
               <Plus className="mr-2 size-4" /> Nouvelle fiche de poste
             </Button>
           ) : null}
@@ -297,6 +347,17 @@ function HelpCenterPage() {
         >
           <IdCard className="mr-2 size-4" /> Fiches de poste
         </Button>
+        {tab !== "ASSISTANT" ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            className="ml-auto rounded-full"
+            aria-pressed={showArchives}
+            onClick={() => setShowArchives((value) => !value)}
+          >
+            <Archive className="mr-2 size-4" /> {showArchives ? "Retour aux contenus actifs" : "Voir les archives"}
+          </Button>
+        ) : null}
       </div>
 
       {tab === "ASSISTANT" ? (
@@ -328,7 +389,7 @@ function HelpCenterPage() {
 
           {filtered.length === 0 ? (
             <EmptyState
-              art="attentive" title="Aucun guide pour l'instant"
+              art="attentive" title={showArchives ? "Aucun guide archivé" : "Aucun guide pour l'instant"}
               message="Les guides expliquent comment utiliser chaque module. Chacun peut en proposer un."
             />
           ) : (
@@ -344,7 +405,7 @@ function HelpCenterPage() {
                       <h2 className="font-display text-base font-bold">{item.title}</h2>
                       <p className="text-xs text-muted-foreground">
                         {MODULES.find(([code]) => code === item.module)?.[1] ?? item.module}
-                        {item.status !== "PUBLISHED" ? " · en attente de validation" : ""}
+                        {item.status === "PENDING" ? " · en attente de validation" : item.status === "ARCHIVED" ? " · archivé" : item.status === "REFUSED" ? " · non retenu" : ""}
                       </p>
                     </div>
                     {isBureau ? (
@@ -354,6 +415,7 @@ function HelpCenterPage() {
                             <Button
                               size="icon"
                               variant="ghost"
+                              aria-label={`Publier le guide ${item.title}`}
                               onClick={() => reviewGuide.mutate({ id: item.id, status: "PUBLISHED" })}
                             >
                               <Check className="size-4" />
@@ -361,15 +423,37 @@ function HelpCenterPage() {
                             <Button
                               size="icon"
                               variant="ghost"
+                              aria-label={`Refuser le guide ${item.title}`}
                               onClick={() => reviewGuide.mutate({ id: item.id, status: "REFUSED" })}
                             >
                               <X className="size-4" />
                             </Button>
                           </>
                         ) : null}
+                        {item.status === "PUBLISHED" ? (
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            aria-label={`Archiver le guide ${item.title}`}
+                            onClick={() => reviewGuide.mutate({ id: item.id, status: "ARCHIVED" })}
+                          >
+                            <Archive className="size-4" />
+                          </Button>
+                        ) : null}
+                        {!isGuideActive(item.status) ? (
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            aria-label={`Restaurer le guide ${item.title}`}
+                            onClick={() => reviewGuide.mutate({ id: item.id, status: "PUBLISHED" })}
+                          >
+                            <ArchiveRestore className="size-4" />
+                          </Button>
+                        ) : null}
                         <Button
                           size="icon"
                           variant="ghost"
+                          aria-label={`Modifier le guide ${item.title}`}
                           onClick={() =>
                             setGuide({
                               id: item.id,
@@ -388,7 +472,7 @@ function HelpCenterPage() {
                           size="icon"
                           variant="ghost"
                           aria-label={`Supprimer le guide ${item.title}`}
-                          onClick={() => setToDelete({ id: item.id, title: item.title })}
+                          onClick={() => setToDelete({ id: item.id, title: item.title, kind: "guide" })}
                         >
                           <Trash2 className="size-4" />
                         </Button>
@@ -402,19 +486,65 @@ function HelpCenterPage() {
             </div>
           )}
         </>
-      ) : sheets.length === 0 ? (
+      ) : visibleSheets.length === 0 ? (
         <EmptyState
-          art="attentive" title="Aucune fiche de poste"
+          art="attentive" title={showArchives ? "Aucune fiche archivée" : "Aucune fiche de poste"}
           message="Une fiche de poste décrit le rôle d'un membre : responsabilités et actions du quotidien."
         />
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
-          {sheets.map((item) => {
+          {visibleSheets.map((item) => {
             const member = item.profiles as unknown as { display_name: string | null } | null;
             return (
               <article key={item.id} className="rounded-xl border border-border bg-card p-5">
-                <h2 className="font-display text-base font-bold">{item.role_title}</h2>
-                <p className="text-xs text-muted-foreground">{member?.display_name ?? "Adhérent"}</p>
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+                  <div className="min-w-0">
+                    <h2 className="font-display text-base font-bold">{item.role_title}</h2>
+                    <p className="text-xs text-muted-foreground">
+                      {member?.display_name ?? "Adhérent"}
+                      {item.archived_at ? " · archivée" : ""}
+                    </p>
+                  </div>
+                  {isBureau ? (
+                    <div className="flex shrink-0 gap-1">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label={`Modifier la fiche ${item.role_title}`}
+                        onClick={() => {
+                          setSheet({
+                            id: item.id,
+                            member_id: item.member_id,
+                            role_title: item.role_title,
+                            responsibilities: item.responsibilities ?? "",
+                            daily_actions: item.daily_actions ?? "",
+                            notes: item.notes ?? "",
+                            visibility: item.visibility,
+                          });
+                          setSheetOpen(true);
+                        }}
+                      >
+                        <Pencil className="size-4" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label={item.archived_at ? `Restaurer la fiche ${item.role_title}` : `Archiver la fiche ${item.role_title}`}
+                        onClick={() => archiveSheet.mutate({ id: item.id, archive: !item.archived_at })}
+                      >
+                        {item.archived_at ? <ArchiveRestore className="size-4" /> : <Archive className="size-4" />}
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label={`Supprimer la fiche ${item.role_title}`}
+                        onClick={() => setToDelete({ id: item.id, title: item.role_title, kind: "sheet" })}
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                    </div>
+                  ) : null}
+                </div>
                 {item.responsibilities ? (
                   <p className="mt-3 whitespace-pre-wrap text-sm">{item.responsibilities}</p>
                 ) : null}
@@ -545,7 +675,7 @@ function HelpCenterPage() {
       <SidePanel
         open={sheetOpen}
         onOpenChange={setSheetOpen}
-        title="Nouvelle fiche de poste"
+        title={sheet.id ? "Modifier la fiche de poste" : "Nouvelle fiche de poste"}
         description="Décrire un rôle, c'est permettre à chacun de savoir où il agit."
         footer={
           <div className="flex justify-end gap-2">
@@ -553,7 +683,7 @@ function HelpCenterPage() {
               Annuler
             </Button>
             <Button onClick={() => saveSheet.mutate()} disabled={saveSheet.isPending}>
-              Publier
+              {sheet.id ? "Enregistrer" : "Publier"}
             </Button>
           </div>
         }
@@ -611,18 +741,21 @@ function HelpCenterPage() {
       <AlertDialog open={toDelete !== null} onOpenChange={(open) => !open && setToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Supprimer ce guide ?</AlertDialogTitle>
+            <AlertDialogTitle>{toDelete?.kind === "sheet" ? "Supprimer cette fiche de poste ?" : "Supprimer ce guide ?"}</AlertDialogTitle>
             <AlertDialogDescription>
-              « {toDelete?.title} » ne sera plus visible, ni utilisé par l'assistant. Cette action est définitive.
+              « {toDelete?.title} » sera supprimé définitivement
+              {toDelete?.kind === "guide" ? " et ne sera plus utilisé par l'assistant" : ""}. Pour le mettre seulement de côté, préférez « Archiver ».
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={removeGuide.isPending}>Annuler</AlertDialogCancel>
+            <AlertDialogCancel disabled={removeGuide.isPending || removeSheet.isPending}>Annuler</AlertDialogCancel>
             <AlertDialogAction
-              disabled={removeGuide.isPending}
+              disabled={removeGuide.isPending || removeSheet.isPending}
               onClick={(e) => {
                 e.preventDefault();
-                if (toDelete) removeGuide.mutate(toDelete.id);
+                if (!toDelete) return;
+                if (toDelete.kind === "sheet") removeSheet.mutate(toDelete.id);
+                else removeGuide.mutate(toDelete.id);
               }}
             >
               Supprimer
