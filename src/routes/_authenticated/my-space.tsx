@@ -27,6 +27,8 @@ import {
   effectiveTextScale,
   useUserPreferences,
   type PreferencesPatch,
+  densityOf,
+  densityPatch,
 } from "@/lib/user-preferences";
 
 export const Route = createFileRoute("/_authenticated/my-space")({
@@ -254,12 +256,15 @@ function MySpacePage() {
                 checked={preferences.reduced_motion}
                 onChange={(reduced_motion) => set({ reduced_motion })}
               />
-              <SwitchRow
-                label="Interface plus aérée"
-                hint="Plus d'espace entre les éléments et des zones à toucher plus grandes."
-                checked={preferences.comfortable_spacing}
-                onChange={(comfortable_spacing) => set({ comfortable_spacing })}
-              />
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-medium">Densité d'affichage</legend>
+                <p className="text-xs text-muted-foreground">Aéré : plus d'espace et de grandes zones à toucher. Compact : plus d'informations à l'écran.</p>
+                <div role="radiogroup" aria-label="Densité d'affichage" className="flex flex-wrap gap-2">
+                  {([["STANDARD", "Standard"], ["AIRY", "Aéré"], ["COMPACT", "Compact"]] as const).map(([d, label]) => (
+                    <Button key={d} type="button" role="radio" aria-checked={densityOf(preferences) === d} variant={densityOf(preferences) === d ? "default" : "outline"} size="sm" onClick={() => set(densityPatch(d))}>{label}</Button>
+                  ))}
+                </div>
+              </fieldset>
               <SwitchRow
                 label="Mode épuré"
                 hint="Surfaces unies, sans ombres, illustrations décoratives ni animations, pour moins de distractions."

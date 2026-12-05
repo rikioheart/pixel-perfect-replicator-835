@@ -3938,6 +3938,8 @@ export type Database = {
         Row: {
           address: string | null
           archived_at: string | null
+          budget_alerted_at: string | null
+          budget_amount: number | null
           category_id: string | null
           contact_email: string | null
           created_at: string
@@ -3971,6 +3973,8 @@ export type Database = {
         Insert: {
           address?: string | null
           archived_at?: string | null
+          budget_alerted_at?: string | null
+          budget_amount?: number | null
           category_id?: string | null
           contact_email?: string | null
           created_at?: string
@@ -4003,6 +4007,8 @@ export type Database = {
         Update: {
           address?: string | null
           archived_at?: string | null
+          budget_alerted_at?: string | null
+          budget_amount?: number | null
           category_id?: string | null
           contact_email?: string | null
           created_at?: string
@@ -4425,6 +4431,7 @@ export type Database = {
           created_by: string | null
           deadline: string | null
           description: string | null
+          guide_id: string | null
           id: string
           is_volunteer_task: boolean
           milestone_id: string | null
@@ -4455,6 +4462,7 @@ export type Database = {
           created_by?: string | null
           deadline?: string | null
           description?: string | null
+          guide_id?: string | null
           id?: string
           is_volunteer_task?: boolean
           milestone_id?: string | null
@@ -4484,6 +4492,7 @@ export type Database = {
           created_by?: string | null
           deadline?: string | null
           description?: string | null
+          guide_id?: string | null
           id?: string
           is_volunteer_task?: boolean
           milestone_id?: string | null
@@ -4517,6 +4526,13 @@ export type Database = {
             columns: ["contribution_id"]
             isOneToOne: false
             referencedRelation: "contributions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_guide_id_fkey"
+            columns: ["guide_id"]
+            isOneToOne: false
+            referencedRelation: "help_guides"
             referencedColumns: ["id"]
           },
           {
@@ -4917,6 +4933,7 @@ export type Database = {
         Row: {
           calm_mode: boolean
           comfortable_spacing: boolean
+          compact_density: boolean
           created_at: string
           default_view: string
           focus_mode: boolean
@@ -4944,6 +4961,7 @@ export type Database = {
         Insert: {
           calm_mode?: boolean
           comfortable_spacing?: boolean
+          compact_density?: boolean
           created_at?: string
           default_view?: string
           focus_mode?: boolean
@@ -4970,6 +4988,7 @@ export type Database = {
         Update: {
           calm_mode?: boolean
           comfortable_spacing?: boolean
+          compact_density?: boolean
           created_at?: string
           default_view?: string
           focus_mode?: boolean
@@ -5196,6 +5215,7 @@ export type Database = {
         Args: { _activity_id: string; _event_id: string; _reason: string }
         Returns: Json
       }
+      check_project_budget: { Args: { _project: string }; Returns: undefined }
       choose_account_type: {
         Args: {
           _activity?: string
@@ -5497,6 +5517,18 @@ export type Database = {
           location_visibility: string
           skills: string[]
           skills_visibility: string
+        }[]
+      }
+      project_budget_summary: {
+        Args: { _project: string }
+        Returns: {
+          budget: number
+          can_see_entries: boolean
+          can_set_budget: boolean
+          entries: number
+          expenses: number
+          receipts: number
+          revenues: number
         }[]
       }
       promote_waitlist: {

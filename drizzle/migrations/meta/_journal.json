@@ -631,6 +631,20 @@
       "when": 1796302881036,
       "tag": "0089_comment_edit_and_job_sheet_archive",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1796469351749,
+      "tag": "0090_lot5_project_budget_task_guide",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1796469363219,
+      "tag": "0091_user_pref_compact",
+      "breakpoints": true
     }
   ]
 }

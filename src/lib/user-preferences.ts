@@ -17,6 +17,8 @@ export type UserPreferences = {
   high_contrast: boolean;
   reduced_motion: boolean;
   comfortable_spacing: boolean;
+  /** Affichage compact (densité resserrée) ; ignoré si l'affichage aéré est choisi. */
+  compact_density: boolean;
   calm_mode: boolean;
   focus_mode: boolean;
   default_view: string;
@@ -44,6 +46,7 @@ export const DEFAULT_PREFERENCES: Omit<UserPreferences, "user_id"> = {
   high_contrast: false,
   reduced_motion: false,
   comfortable_spacing: false,
+  compact_density: false,
   calm_mode: false,
   focus_mode: false,
   default_view: "LIST",
@@ -72,6 +75,7 @@ export const COMFORT_DEFAULTS: PreferencesPatch = {
   high_contrast: false,
   reduced_motion: false,
   comfortable_spacing: false,
+  compact_density: false,
   calm_mode: false,
   focus_mode: false,
 };
@@ -199,6 +203,7 @@ export function preferenceClasses(prefs: Omit<UserPreferences, "user_id">): stri
     prefs.high_contrast && "prefs-high-contrast",
     prefs.reduced_motion && "prefs-reduced-motion",
     prefs.comfortable_spacing && "prefs-comfortable",
+    !prefs.comfortable_spacing && prefs.compact_density && "prefs-compact",
     prefs.calm_mode && "prefs-calm",
     prefs.focus_mode && "prefs-focus",
     prefs.font_family === "ATKINSON" && "prefs-font-atkinson",
@@ -316,4 +321,13 @@ export function useApplyPreferences() {
 /** Thème effectif : choix explicite, sinon réglage de l'appareil. */
 export function resolveDark(theme: string, systemDark: boolean): boolean {
   return theme === "DARK" || (theme === "SYSTEM" && systemDark);
+}
+
+export type Density = "STANDARD" | "AIRY" | "COMPACT";
+/** Densité d'affichage déduite des deux réglages : aéré l'emporte toujours sur compact. */
+export function densityOf(prefs: Pick<UserPreferences, "comfortable_spacing" | "compact_density">): Density {
+  return prefs.comfortable_spacing ? "AIRY" : prefs.compact_density ? "COMPACT" : "STANDARD";
+}
+export function densityPatch(d: Density): PreferencesPatch {
+  return { comfortable_spacing: d === "AIRY", compact_density: d === "COMPACT" };
 }
