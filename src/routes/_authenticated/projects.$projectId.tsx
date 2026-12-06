@@ -1,3 +1,7 @@
+import { DetailHeader } from "@/components/DetailHeader";
+import { ProjectBudget } from "@/components/project/ProjectBudget";
+import { useSensitiveRights } from "@/lib/permissions";
+import { ENTITY_ICON } from "@/lib/entity-icons";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Network } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -80,10 +84,15 @@ export const Route = createFileRoute("/_authenticated/projects/$projectId")({
         property: "og:description",
         content: "Pilotez un projet associatif : équipe, tâches, preuves et avancement.",
       },
+      { property: "og:type", content: "article" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
-  validateSearch: (search: Record<string, unknown>): { tache?: string } =>
-    typeof search["tache"] === "string" && search["tache"] ? { tache: search["tache"] as string } : {},
+  validateSearch: (search: Record<string, unknown>): { tache?: string; etape?: string; onglet?: string } => ({
+    ...(typeof search["tache"] === "string" ? { tache: search["tache"] } : {}),
+    ...(typeof search["etape"] === "string" ? { etape: search["etape"] } : {}),
+    ...(typeof search["onglet"] === "string" ? { onglet: search["onglet"] } : {}),
+  }),
   component: ProjectDetail,
 });
 
@@ -93,6 +102,7 @@ function ProjectDetail() {
   const navigate = Route.useNavigate();
   const { user, isBureau, profile } = useAuth();
   const queryClient = useQueryClient();
+  const financialRights = useSensitiveRights();
   const coordinated = useCoordinatedProjects(user?.id);
   const [closing, setClosing] = useState<string | null>(null);
 
@@ -238,19 +248,10 @@ function ProjectDetail() {
         </>
       }
     >
-      <div className="panel space-y-3 p-4">
+      <DetailHeader kind="project" label="Projet" badges={<><Badge variant="outline">{PROJECT_STATUS_LABEL[project.status] ?? project.status}</Badge><Badge variant="secondary">{PRIORITY_LABEL[project.priority] ?? project.priority}</Badge></>} meta={`Échéance ${formatDate(project.deadline)}`}>
           <p className="text-sm text-muted-foreground">
             {project.description || "Aucun objectif renseigné."}
           </p>
-          <div className="flex flex-wrap gap-2 text-xs">
-            <Badge variant="outline">
-              {PROJECT_STATUS_LABEL[project.status] ?? project.status}
-            </Badge>
-            <Badge variant="secondary">
-              {PRIORITY_LABEL[project.priority] ?? project.priority}
-            </Badge>
-            <Badge variant="outline">Échéance {formatDate(project.deadline)}</Badge>
-          </div>
           <div>
             <div className="mb-1 flex justify-between text-xs text-muted-foreground">
               <span>Avancement du projet</span>
@@ -265,21 +266,22 @@ function ProjectDetail() {
                 : `Calculé automatiquement à partir des tâches terminées (${doneCount} sur ${eligibleCount}, annulées exclues).`}
             </p>
           </div>
-      </div>
+      </DetailHeader>
 
-      <Tabs defaultValue="actions" className="mt-4">
+      <Tabs value={search.onglet ?? "actions"} onValueChange={onglet => void navigate({ search: { ...search, onglet } })} className="mt-4">
         <TabsList className="mb-4 flex h-auto flex-wrap justify-start">
-          <TabsTrigger value="actions">Actions & organisation</TabsTrigger>
-          <TabsTrigger value="presentation">Présentation & équipe</TabsTrigger>
-          <TabsTrigger value="suivi">Suivi & journal</TabsTrigger>
-          <TabsTrigger value="echanges">Matériel & échanges</TabsTrigger>
+          <TabsTrigger value="actions"><ENTITY_ICON.task className="mr-2 size-4" aria-hidden />Actions & organisation</TabsTrigger>
+          <TabsTrigger value="presentation"><ENTITY_ICON.project className="mr-2 size-4" aria-hidden />Présentation & équipe</TabsTrigger>
+          <TabsTrigger value="suivi"><ENTITY_ICON.milestone className="mr-2 size-4" aria-hidden />Suivi & journal</TabsTrigger>
+          <TabsTrigger value="echanges"><ENTITY_ICON.material className="mr-2 size-4" aria-hidden />Matériel & échanges</TabsTrigger>
+          {financialRights.viewGlobal ? <TabsTrigger value="budget"><ENTITY_ICON.budget className="mr-2 size-4" aria-hidden />Budget</TabsTrigger> : null}
         </TabsList>
 
         <TabsContent value="actions">
           <div className="mb-3 flex justify-end">
             <Link to="/tasks" search={{ projectId }} className="text-sm text-primary hover:underline">Voir dans la liste des tâches</Link>
           </div>
-          <ProjectPlan projectId={projectId} canManage={canValidate} userId={user?.id ?? ""} onOpenTask={(id) => void navigate({ search: { tache: id } })} />
+          <ProjectPlan projectId={projectId} canManage={canValidate} userId={user?.id ?? ""} focusMilestone={search.etape} onOpenTask={(id) => void navigate({ search: { ...search, tache: id } })} />
         </TabsContent>
 
         <TabsContent value="presentation" className="space-y-6">
@@ -461,11 +463,12 @@ function ProjectDetail() {
       </div>
 
         </TabsContent>
+        {financialRights.viewGlobal ? <TabsContent value="budget"><ProjectBudget projectId={projectId} /></TabsContent> : null}
       </Tabs>
       <TaskSidePanel
         projectId={projectId}
         taskId={search.tache}
-        onClose={() => void navigate({ search: {} })}
+        onClose={() => void navigate({ search: { ...(search.onglet ? {onglet:search.onglet} : {}), ...(search.etape ? {etape:search.etape} : {}) } })}
         userId={user?.id ?? ""}
         isBureau={isBureau}
         canManage={canValidate}
@@ -529,7 +532,7 @@ function NewTaskDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button>Nouvelle tâche</Button>
+        <Button><ENTITY_ICON.task className="size-4" aria-hidden />Nouvelle tâche</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>

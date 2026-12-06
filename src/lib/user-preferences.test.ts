@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  densityOf,
+  densityPatch,
   DEFAULT_PREFERENCES,
   PREFERENCE_CLASSES,
   TEXT_SCALES,
@@ -59,5 +61,18 @@ describe("Préférences de lecture et de confort", () => {
     expect(projectsViewFor("CARDS")).toBe("CARDS");
     expect(projectsViewFor("LIST")).toBe("LIST");
     expect(projectsViewFor(undefined)).toBe("LIST");
+  });
+});
+
+describe("Densité d’affichage", () => {
+  it("le choix compact désactive le mode aéré", () => {
+    expect(densityPatch("COMPACT")).toEqual({ comfortable_spacing: false, compact_density: true });
+    expect(densityOf({ comfortable_spacing: false, compact_density: true })).toBe("COMPACT");
+  });
+  it("le mode aéré est prioritaire si les deux réglages sont enregistrés", () => {
+    expect(densityOf({ comfortable_spacing: true, compact_density: true })).toBe("AIRY");
+  });
+  it("le retour standard désactive les deux densités", () => {
+    expect(densityPatch("STANDARD")).toEqual({ comfortable_spacing: false, compact_density: false });
   });
 });

@@ -1,3 +1,6 @@
+import { DetailHeader } from "@/components/DetailHeader";
+import { ENTITY_ICON } from "@/lib/entity-icons";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useState } from "react";
 import { ExternalLinks } from "@/components/ExternalLinks";
 import { PlaceInfo, WeatherHint } from "@/components/PlaceInfo";
@@ -100,11 +103,15 @@ function ActivityDetail() {
       actions={<Button asChild variant="outline" size="sm" className="gap-2"><Link to="/activities"><ArrowLeft className="size-4" aria-hidden /> Retour</Link></Button>}
     >
       {a.status === "CANCELLED" ? <CancelledNotice reason={a.cancellation_reason} /> : null}
-      {a.image_url ? <img src={a.image_url} alt={`Illustration de ${a.title}`} className="mb-4 h-48 w-full rounded-lg object-cover sm:h-64" /> : null}
+      <RegistrationWizard open={open} onOpenChange={setOpen} target={{ activityId, title: a.title, dogPolicy: a.dog_policy, maxDogs: a.max_dogs, full: Boolean(spots?.full), waitlist: Boolean(spots?.waitlist) }} />
+      <DetailHeader kind="activity" label="Activité" badges={<Badge variant="outline">{mine ? REGISTRATION_STATUS_LABEL[mine.registration_status] ?? mine.registration_status : a.status === "CANCELLED" ? "Annulée" : activityTypes.labelOf(a.type)}</Badge>} meta={date ? date.toLocaleDateString("fr-FR", {dateStyle:"long"}) : "Date à définir"} />
+      <Tabs defaultValue="actions"><TabsList className="mb-4 flex h-auto flex-wrap justify-start">
+        <TabsTrigger value="actions"><ENTITY_ICON.task className="mr-2 size-4" aria-hidden />Participation & organisation</TabsTrigger>
+        <TabsTrigger value="programme"><ENTITY_ICON.guide className="mr-2 size-4" aria-hidden />Programme & ressources</TabsTrigger>
+      </TabsList><TabsContent value="actions" className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <div className="panel space-y-3 p-5 text-sm">
-            {a.description ? <p>{a.description}</p> : null}
             <p className="flex items-center gap-2"><CalendarDays className="size-4 text-muted-foreground" aria-hidden />
               {date ? `${date.toLocaleDateString("fr-FR", { dateStyle: "full" })} à ${date.toLocaleTimeString("fr-FR", { timeStyle: "short" })}` : "Date à définir"}
             </p>
@@ -120,7 +127,6 @@ function ActivityDetail() {
             ) : null}
             {people?.ref ? <p>Référent associatif : {people.ref.display_name ?? people.ref.first_name}</p> : null}
           </div>
-          <ExperienceSections item={a} />
         </div>
         <aside className="panel h-fit space-y-3 p-5">
           <p className="flex items-center gap-2 text-sm"><Users className="size-4" aria-hidden /> Places</p>
@@ -147,9 +153,13 @@ function ActivityDetail() {
           <ProjectEquipment activityId={activityId} title="Matériel de l'activité" />
         </div>
       ) : null}
-      <RegistrationWizard open={open} onOpenChange={setOpen} target={{ activityId, title: a.title, dogPolicy: a.dog_policy, maxDogs: a.max_dogs, full: Boolean(spots?.full), waitlist: Boolean(spots?.waitlist) }} />
+      </TabsContent><TabsContent value="programme" className="space-y-4">
+      {a.image_url ? <img src={a.image_url} alt={`Illustration de ${a.title}`} className="mb-4 h-48 w-full rounded-lg object-cover sm:h-64" /> : null}
+        {a.description ? <p className="text-sm">{a.description}</p> : null}
+        <ExperienceSections item={a} />
       <div className="panel mt-6 p-4"><LinkedMairies type="activity" id={activityId} /></div>
       <div className="mt-6"><ExternalLinks contextType="ACTIVITY" contextId={activityId} /></div>
+      </TabsContent></Tabs>
     </AppShell>
   );
 }

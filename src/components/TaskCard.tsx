@@ -1,3 +1,5 @@
+import { TaskContextLinks } from "@/components/project/TaskContextLinks";
+import { ENTITY_ICON } from "@/lib/entity-icons";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -193,7 +195,7 @@ export function TaskCard({
     <div className="panel space-y-3 p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-medium">{task.title}</p>
+          <p className="flex items-start gap-2 font-medium"><ENTITY_ICON.task className="mt-0.5 size-4 shrink-0" aria-hidden />{task.title}</p>
           <p className="text-xs text-muted-foreground">
             {showProject ? `${task.projects?.title ?? "Hors projet"} · ` : ""}
             {PRIORITY_LABEL[task.priority] ?? task.priority} · {formatDate(task.deadline)}
@@ -372,6 +374,7 @@ export function TaskCard({
         </div>
       ) : null}
 
+      <TaskContextLinks taskId={task.id} />
       <ExternalLinks contextType="TASK" contextId={task.id} embedded />
 
       <details>

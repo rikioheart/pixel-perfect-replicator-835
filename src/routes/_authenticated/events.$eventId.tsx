@@ -1,3 +1,6 @@
+import { DetailHeader } from "@/components/DetailHeader";
+import { ENTITY_ICON } from "@/lib/entity-icons";
+import { EmptyState } from "@/components/EmptyState";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ExternalLinks } from "@/components/ExternalLinks";
 import { PlaceInfo, WeatherHint } from "@/components/PlaceInfo";
@@ -146,14 +149,15 @@ function EventDetailPage() {
       }
     >
       {event.status === "CANCELLED" ? <CancelledNotice reason={event.cancellation_reason} /> : null}
-      {event.image_url ? (
-        <img
-          src={event.image_url}
-          alt={`Illustration de l'événement ${event.title}`}
-          className="mb-4 h-48 w-full rounded-lg object-cover sm:h-64"
-        />
-      ) : null}
-
+      <DetailHeader kind="event" label="Événement" badges={<><Badge variant="outline">{event.status === "CANCELLED" ? "Annulé" : "Événement"}</Badge>{mine ? <Badge>{REGISTRATION_STATUS_LABEL[mine.registration_status] ?? mine.registration_status}</Badge> : null}</>} meta={`${formatDate(event.start_date)} · ${event.location || "Lieu à définir"}`} />
+      <RegistrationWizard open={wizard} onOpenChange={setWizard} target={{ eventId, title: event.title, dogPolicy: event.dog_policy, maxDogs: event.max_dogs, full: Boolean(spots?.full), waitlist: Boolean(spots?.waitlist) }} />
+      <Tabs defaultValue="actions" className="mt-6">
+        <TabsList className="mb-4 flex h-auto flex-wrap justify-start">
+          <TabsTrigger value="actions"><ENTITY_ICON.task className="mr-2 size-4" aria-hidden />Participation & organisation</TabsTrigger>
+          <TabsTrigger value="programme"><ENTITY_ICON.guide className="mr-2 size-4" aria-hidden />Programme & ressources</TabsTrigger>
+          <TabsTrigger value="echanges"><ENTITY_ICON.discussion className="mr-2 size-4" aria-hidden />Échanges</TabsTrigger>
+        </TabsList>
+        <TabsContent value="actions" className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader className="pb-2">
@@ -172,7 +176,7 @@ function EventDetailPage() {
             <SpotsBadge spots={spots} />
             {event.status !== "CANCELLED" ? (
               <div className="flex flex-wrap gap-2 pt-2">
-                <Button onClick={() => toggle.mutate()} disabled={toggle.isPending || (!mine && spots?.full && !spots.waitlist)}>
+                <Button variant={mine ? "outline" : "default"} onClick={() => toggle.mutate()} disabled={toggle.isPending || (!mine && spots?.full && !spots.waitlist)}>
                   {mine ? "Annuler ma participation" : spots?.full ? (spots.waitlist ? "Rejoindre la liste d'attente" : "Complet") : "Je participe"}
                 </Button>
                 {canManage ? <div className="w-auto"><CancelTargetDialog eventId={eventId} title={event.title} /></div> : null}
@@ -191,7 +195,7 @@ function EventDetailPage() {
             </CardHeader>
             <CardContent className="space-y-1.5 text-sm">
               {shownParticipants.length === 0 ? (
-                <p className="text-muted-foreground">Aucun inscrit pour l'instant.</p>
+                <EmptyState art="none" title="Pas encore de participation" message="Vous pouvez rejoindre l’événement avec « Je participe »." />
               ) : (
                 shownParticipants.map((p) => (
                   <div key={p.id} className="flex items-center justify-between gap-2">
@@ -233,13 +237,17 @@ function EventDetailPage() {
           <ProjectEquipment eventId={eventId} title="Matériel de l'événement" />
         </div>
       ) : null}
-      <RegistrationWizard open={wizard} onOpenChange={setWizard} target={{ eventId, title: event.title, dogPolicy: event.dog_policy, maxDogs: event.max_dogs, full: Boolean(spots?.full), waitlist: Boolean(spots?.waitlist) }} />
-      <Tabs defaultValue="programme" className="mt-6">
-        <TabsList className="mb-4 flex h-auto flex-wrap justify-start">
-          <TabsTrigger value="programme">Programme & ressources</TabsTrigger>
-          <TabsTrigger value="echanges">Échanges</TabsTrigger>
-        </TabsList>
+        </TabsContent>
         <TabsContent value="programme" className="space-y-4">
+      {event.image_url ? (
+        <img
+          src={event.image_url}
+          alt={`Illustration de l'événement ${event.title}`}
+          className="mb-4 h-48 w-full rounded-lg object-cover sm:h-64"
+        />
+      ) : null}
+
+
           <ExperienceSections item={event} />
           <div className="panel p-4"><LinkedMairies type="event" id={eventId} /></div>
           <ExternalLinks contextType="EVENT" contextId={eventId} />

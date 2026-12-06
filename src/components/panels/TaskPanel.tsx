@@ -1,3 +1,4 @@
+import { GuidePicker } from "@/components/project/GuidePicker";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -29,6 +30,7 @@ export type TaskPanelValue = {
   deadline?: string | null;
   project_id?: string | null;
   assigned_user_id?: string | null;
+  guide_id?: string | null;
 };
 
 export function TaskPanel({
@@ -51,6 +53,7 @@ export function TaskPanel({
   const queryClient = useQueryClient();
   const editing = Boolean(task?.id);
   const [saving, setSaving] = useState(false);
+  const [guideTouched, setGuideTouched] = useState(false);
   const [form, setForm] = useState({
     title: "",
     description: "",
@@ -58,6 +61,7 @@ export function TaskPanel({
     priority: "NORMAL",
     deadline: "",
     project_id: "",
+    guide_id: "",
   });
   const [assignees, setAssignees] = useState<string[]>([]);
 
@@ -69,6 +73,7 @@ export function TaskPanel({
 
   useEffect(() => {
     if (!open) return;
+    setGuideTouched(false);
     setForm({
       title: task?.title ?? "",
       description: task?.description ?? "",
@@ -76,6 +81,7 @@ export function TaskPanel({
       priority: task?.priority ?? "NORMAL",
       deadline: task?.deadline ?? "",
       project_id: task?.project_id ?? defaultProjectId ?? "",
+      guide_id: task?.guide_id ?? "",
     });
     setAssignees(task?.assigned_user_id ? [task.assigned_user_id] : []);
   }, [open, task, defaultProjectId]);
@@ -94,6 +100,7 @@ export function TaskPanel({
         priority: form.priority,
         deadline: emptyToNull(form.deadline),
         project_id: emptyToNull(form.project_id),
+        ...(!editing || guideTouched ? { guide_id: emptyToNull(form.guide_id) } : {}),
         assigned_user_id: assignees[0] ?? null,
       };
 
@@ -111,7 +118,7 @@ export function TaskPanel({
       }
 
       toast.success(editing ? "Tâche mise à jour." : "Tâche créée.");
-      for (const key of ["tasks", "project-tasks", "project", "projects-lite", "mindmap"]) {
+      for (const key of ["tasks", "project-tasks", "project", "projects-lite", "mindmap", "project-plan", "task-context"]) {
         void queryClient.invalidateQueries({ queryKey: [key] });
       }
       onSaved?.();
@@ -225,6 +232,7 @@ export function TaskPanel({
           onChange={(e) => setForm({ ...form, deadline: e.target.value })}
         />
       </div>
+      <GuidePicker value={form.guide_id} onChange={guide_id => { setGuideTouched(true); setForm({ ...form, guide_id }); }} />
       <MemberPicker label="Membre affecté" selected={assignees} onChange={setAssignees} single />
     </SidePanel>
   );

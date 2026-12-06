@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Copy, Pencil, Plus, Trash2 } from "lucide-react";
@@ -17,6 +17,8 @@ import { useMemberOptions } from "@/components/MemberPicker";
 import { TASK_STATUS_LABEL, formatDate } from "@/lib/domain";
 import { sortMilestones, milestoneState } from "@/lib/project-followup";
 import { MILESTONE_STATUSES, MILESTONE_STATUS_LABEL, progressBreakdown, taskCopy, type Progress as P } from "@/lib/project-plan";
+import { EmptyState } from "@/components/EmptyState";
+import { ENTITY_ICON } from "@/lib/entity-icons";
 import { explainDbError } from "@/lib/task-lifecycle";
 
 export type PlanMilestone = { id: string; title: string; due_date: string | null; done_at: string | null; description: string | null; deliverable: string | null; status: string; project_id: string };
@@ -24,7 +26,7 @@ export type PlanTheme = { id: string; name: string; color: string | null };
 export type PlanTaskRow = {
   id: string; title: string; description: string | null; status: string; priority: string; deadline: string | null;
   assigned_user_id: string | null; created_by: string | null; project_id: string | null; rejection_reason: string | null;
-  milestone_id: string | null; theme_id: string | null;
+  milestone_id: string | null; theme_id: string | null; guide_id: string | null;
 };
 export type PlanData = { milestones: PlanMilestone[]; themes: PlanTheme[]; tasks: PlanTaskRow[]; assignees: { task_id: string; user_id: string }[] };
 
@@ -37,7 +39,7 @@ export function useProjectPlan(projectId: string) {
       const [m, th, t] = await Promise.all([
         supabase.from("project_milestones").select("id,title,due_date,done_at,description,deliverable,status,project_id").eq("project_id", projectId),
         supabase.from("project_themes").select("id,name,color").eq("project_id", projectId).order("name"),
-        supabase.from("tasks").select("id,title,description,status,priority,deadline,assigned_user_id,created_by,project_id,rejection_reason,milestone_id,theme_id").eq("project_id", projectId).order("created_at"),
+        supabase.from("tasks").select("id,title,description,status,priority,deadline,assigned_user_id,created_by,project_id,rejection_reason,milestone_id,theme_id,guide_id").eq("project_id", projectId).order("created_at"),
       ]);
       const tasks = (t.data ?? []) as PlanTaskRow[];
       const a = tasks.length ? await supabase.from("task_assignees").select("task_id,user_id").in("task_id", tasks.map((x) => x.id)) : { data: [] };
@@ -56,9 +58,10 @@ function Bar({ label, p }: { label: string; p: P }) {
 }
 
 /** Étapes, catégories, carte et progression du projet ; ouvre le panneau de tâche sans quitter la page. */
-export function ProjectPlan({ projectId, canManage, userId, onOpenTask }: { projectId: string; canManage: boolean; userId: string; onOpenTask: (id: string) => void }) {
+export function ProjectPlan({ projectId, canManage, userId, onOpenTask, focusMilestone }: { projectId: string; canManage: boolean; userId: string; onOpenTask: (id: string) => void; focusMilestone?: string | undefined }) {
   const qc = useQueryClient();
   const { data } = useProjectPlan(projectId);
+  useEffect(() => { if (focusMilestone && data) document.getElementById(`etape-${focusMilestone}`)?.scrollIntoView({ block: "nearest", behavior: "instant" }); }, [focusMilestone, data]);
   const { data: members = [] } = useMemberOptions();
   const nameOf = useMemo(() => new Map(members.map((m) => [m.id, m.name])), [members]);
   const [editing, setEditing] = useState<Partial<PlanMilestone> | null>(null);
@@ -70,7 +73,7 @@ export function ProjectPlan({ projectId, canManage, userId, onOpenTask }: { proj
     if (error) toast.error(explainDbError(error)); else { if (ok) toast.success(ok); refresh(); }
   };
 
-  if (!data) return null;
+  if (!data) return <p role="status" className="text-sm text-muted-foreground">Chargement des étapes et des tâches…</p>;
   const { milestones, themes, tasks, assignees } = data;
   const br = progressBreakdown(tasks, milestones.map((m) => m.id), themes.map((t) => t.id));
   const pm = new Map(br.byMilestone.map((g) => [g.id, g]));
@@ -117,7 +120,7 @@ export function ProjectPlan({ projectId, canManage, userId, onOpenTask }: { proj
               const own = tasks.filter((t) => (g.id ? t.milestone_id === g.id : !t.milestone_id));
               const late = g.m && milestoneState(g.m) === "LATE";
               return (
-                <li key={g.id ?? "none"} className="rounded-lg border border-border p-3">
+                <li id={g.id ? `etape-${g.id}` : undefined} key={g.id ?? "none"} className="rounded-lg border border-border p-3">
                   <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
                     <div className="min-w-0">
                       <p className="font-medium">{g.title}</p>
@@ -139,7 +142,7 @@ export function ProjectPlan({ projectId, canManage, userId, onOpenTask }: { proj
                         <button type="button" onClick={() => onOpenTask(t.id)} className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted">
                           <span className="min-w-0 truncate">{t.title}</span>
                           <Badge variant="outline" className="shrink-0">{TASK_STATUS_LABEL[t.status] ?? t.status}</Badge>
-                        </button>
+                        </Button>
                       </li>
                     ))}
                   </ul>
@@ -172,11 +175,11 @@ export function ProjectPlan({ projectId, canManage, userId, onOpenTask }: { proj
               <Button type="submit" size="sm" variant="outline">Ajouter</Button>
             </form>
           ) : null}
-          {br.byTheme.length === 0 ? <p className="text-sm text-muted-foreground">Aucune catégorie : les tâches restent regroupées par étape.</p> : null}
+          {br.byTheme.length === 0 ? <EmptyState art="none" title="Pas encore de catégorie" message="Les tâches sont regroupées par étape. Vous pouvez ajouter un thème pour les retrouver autrement." /> : null}
           {br.byTheme.map((g) => (
             <div key={g.id ?? "none"} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
               <Bar label={g.id ? themes.find((t) => t.id === g.id)?.name ?? "" : "Sans catégorie"} p={g} />
-              {g.id && canManage ? <Button size="icon" variant="ghost" aria-label="Supprimer la catégorie" onClick={() => void run(supabase.from("project_themes").delete().eq("id", g.id!), "Catégorie supprimée.")}><Trash2 className="size-4" /></Button> : <span />}
+              {g.id && canManage ? <Button size="icon" variant="ghost" aria-label="Supprimer la catégorie" onClick={() => void run(supabase.from("project_themes").delete().eq("id", g.id ?? ""), "Catégorie supprimée.")}><Trash2 className="size-4" /></Button> : <span />}
             </div>
           ))}
         </TabsContent>
@@ -201,10 +204,10 @@ export function ProjectPlan({ projectId, canManage, userId, onOpenTask }: { proj
                       <ul className="mt-2 ml-4 space-y-1 border-l border-border pl-4">
                         {own.map((t) => (
                           <li key={t.id}>
-                            <button type="button" onClick={() => onOpenTask(t.id)} className="text-left text-sm hover:underline">
+                            <Button variant="link" onClick={() => onOpenTask(t.id)} className="h-auto whitespace-normal p-0 text-left text-sm">
                               {t.title}
                               <span className="text-xs text-muted-foreground"> · {TASK_STATUS_LABEL[t.status] ?? t.status} · {peopleOf(t.id, t.assigned_user_id).join(", ") || "personne"} · {t.deadline ? formatDate(t.deadline) : "sans date"}</span>
-                            </button>
+                            </Button>
                           </li>
                         ))}
                       </ul>

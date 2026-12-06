@@ -30,6 +30,7 @@ export const Route = createFileRoute("/_authenticated/admin/suivi-financier")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
+  validateSearch: (search: Record<string, unknown>): { projectId?: string } => typeof search["projectId"] === "string" ? { projectId: search["projectId"] } : {},
   component: Page,
 });
 
@@ -39,10 +40,11 @@ const EMPTY = { entry_date: new Date().toISOString().slice(0, 10), direction: "R
 
 function Page() {
   // Requêtes lancées seulement si le droit est effectif ; la base refuse de toute façon (RLS).
+  const { projectId } = Route.useSearch();
   const rights = useSensitiveRights();
   const canJournal = rights.viewGlobal || rights.validateMembers;
   const qc = useQueryClient();
-  const [f, setF] = useState(EMPTY);
+  const [f, setF] = useState({ ...EMPTY, project_id: projectId ?? "" });
   const [filter, setFilter] = useState("");
 
   const entries = useQuery({
@@ -79,7 +81,7 @@ function Page() {
     },
   });
 
-  const refresh = () => { void qc.invalidateQueries({ queryKey: ["finance-entries"] }); void qc.invalidateQueries({ queryKey: ["integration-events"] }); };
+  const refresh = () => { void qc.invalidateQueries({ queryKey: ["finance-entries"] }); void qc.invalidateQueries({ queryKey: ["integration-events"] }); void qc.invalidateQueries({ queryKey: ["project-budget"] }); void qc.invalidateQueries({ queryKey: ["project-budget-entries"] }); };
 
   const add = useMutation({
     mutationFn: async (extra: Partial<Record<string, unknown>> = {}) => {
@@ -94,7 +96,7 @@ function Page() {
       } as never);
       if (error) throw error;
     },
-    onSuccess: () => { toast.success("Opération enregistrée."); setF(EMPTY); refresh(); },
+    onSuccess: () => { toast.success("Opération enregistrée."); setF({ ...EMPTY, project_id: projectId ?? "" }); refresh(); },
     onError: (e: Error) => toast.error(e.message.includes("duplicate") ? "Cette opération est déjà suivie : pas besoin de l'ajouter deux fois." : e.message.includes("row-level") ? "Cette action demande le droit « finances ». Un membre du Bureau peut vous l'accorder." : humanizeError(e)),
   });
   const setStatus = useMutation({
@@ -130,7 +132,7 @@ function Page() {
     return undefined;
   };
 
-  const list = useMemo(() => (entries.data ?? []).filter((e) => !filter || e.status === filter || e.direction === filter), [entries.data, filter]);
+  const list = useMemo(() => (entries.data ?? []).filter((e) => (!projectId || e.project_id === projectId) && (!filter || e.status === filter || e.direction === filter)), [entries.data, filter, projectId]);
   const rows = useMemo(() => buildRows(list as never), [list]);
   const totals = list.filter((e) => e.status !== "ANNULE").reduce((t, e) => {
     t[e.direction === "RECETTE" ? "in" : "out"] += Number(e.amount); return t; }, { in: 0, out: 0 });
@@ -147,6 +149,7 @@ function Page() {
   return (
     <AppShell title={TITLE} subtitle="Suivi budgétaire global : recettes (dont HelloAsso), dépenses, répartitions et exports pour le bilan de l'exercice.">
       <BureauConsoleTabs />
+      {projectId ? <Button asChild variant="outline" className="mb-4"><Link to="/projects/$projectId" params={{projectId}} search={{onglet:"budget"}}>Retour au budget du projet</Link></Button> : null}
       <section className="mb-6 grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">Recettes suivies</p><p className="text-xl font-bold">{money(totals.in)}</p><p className="text-xs text-muted-foreground">Grand livre, hors annulées</p></div>
         <div className="rounded-xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">Dépenses suivies</p><p className="text-xl font-bold">{money(totals.out)}</p><p className="text-xs text-muted-foreground">Notes de frais : voir <Link to="/finance" className="underline">Remboursements & Notes de frais</Link></p></div>
