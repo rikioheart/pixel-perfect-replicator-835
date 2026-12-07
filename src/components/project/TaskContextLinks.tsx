@@ -19,7 +19,7 @@ export function TaskContextLinks({ taskId }: { taskId: string }) {
   return <div className="space-y-2">
     <nav aria-label="Contexte de la tâche" className="flex flex-wrap gap-2">
       {c?.project_id && c.projects ? <Button asChild variant="outline" size="sm" className="h-auto min-h-9 max-w-full whitespace-normal text-left"><Link to="/projects/$projectId" params={{projectId:c.project_id}}><ProjectIcon className="size-4 shrink-0" aria-hidden />{c.projects.title}</Link></Button> : null}
-      {c?.project_id && c.project_milestones ? <Button asChild variant="outline" size="sm" className="h-auto min-h-9 max-w-full whitespace-normal text-left"><Link to="/projects/$projectId" params={{projectId:c.project_id}} search={{etape:c.project_milestones.id}}><StepIcon className="size-4 shrink-0" aria-hidden />{c.project_milestones.title}</Link></Button> : null}
+      {c?.project_id && c.project_milestones ? <Button asChild variant="outline" size="sm" className="h-auto min-h-9 max-w-full whitespace-normal text-left"><Link to="/projects/$projectId" params={{projectId:c.project_id}} search={{tache:taskId,etape:c.project_milestones.id}}><StepIcon className="size-4 shrink-0" aria-hidden />{c.project_milestones.title}</Link></Button> : null}
       {c?.help_guides?.status === 'PUBLISHED' ? <Button asChild variant="outline" size="sm" className="h-auto min-h-9 max-w-full whitespace-normal text-left"><Link to="/help" search={{guide:c.help_guides.id}}><GuideIcon className="size-4 shrink-0" aria-hidden />{c.help_guides.title}</Link></Button> : null}
     </nav>
     {context.isError ? <p role="alert" className="text-xs text-destructive">Les liens de cette tâche sont indisponibles.</p> : null}

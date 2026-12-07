@@ -168,6 +168,7 @@ export const PREFERENCE_CLASSES = [
   "prefs-high-contrast",
   "prefs-reduced-motion",
   "prefs-comfortable",
+  "prefs-compact",
   "prefs-calm",
   "prefs-focus",
   "prefs-font-atkinson",

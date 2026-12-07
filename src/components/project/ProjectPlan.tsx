@@ -142,7 +142,7 @@ export function ProjectPlan({ projectId, canManage, userId, onOpenTask, focusMil
                         <button type="button" onClick={() => onOpenTask(t.id)} className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted">
                           <span className="min-w-0 truncate">{t.title}</span>
                           <Badge variant="outline" className="shrink-0">{TASK_STATUS_LABEL[t.status] ?? t.status}</Badge>
-                        </Button>
+                        </button>
                       </li>
                     ))}
                   </ul>

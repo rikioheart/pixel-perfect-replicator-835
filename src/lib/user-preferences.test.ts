@@ -52,6 +52,7 @@ describe("Préférences de lecture et de confort", () => {
       reading_width: "NARROW",
     });
     expect(all).toHaveLength(13);
+    expect(PREFERENCE_CLASSES).toContain("prefs-compact");
     for (const name of all) expect(PREFERENCE_CLASSES).toContain(name);
     expect(preferenceClasses({ ...DEFAULT_PREFERENCES, font_family: "ATKINSON" })).toEqual(["prefs-font-atkinson"]);
   });
