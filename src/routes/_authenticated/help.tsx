@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { AppShell } from "@/components/AppShell";
 import { EmptyState } from "@/components/EmptyState";
+import { ExternalLinks } from "@/components/ExternalLinks";
 import { SidePanel } from "@/components/SidePanel";
 import { MemberPicker } from "@/components/MemberPicker";
 import { Button } from "@/components/ui/button";
@@ -481,6 +482,7 @@ function HelpCenterPage() {
                   </div>
                   {item.summary ? <p className="mt-2 text-sm text-muted-foreground">{item.summary}</p> : null}
                   <p className="mt-3 whitespace-pre-wrap text-sm">{item.content}</p>
+                  <ExternalLinks contextType="HELP_GUIDE" contextId={item.id} title="Pièces jointes et ressources" embedded />
                 </article>
               ))}
             </div>
@@ -553,6 +555,7 @@ function HelpCenterPage() {
                     Au quotidien : {item.daily_actions}
                   </p>
                 ) : null}
+                <ExternalLinks contextType="JOB_SHEET" contextId={item.id} title="Pièces jointes et ressources" embedded />
               </article>
             );
           })}

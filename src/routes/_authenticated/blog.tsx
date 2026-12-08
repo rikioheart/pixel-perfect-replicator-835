@@ -19,6 +19,9 @@ import { MarkdownContent } from "@/components/MarkdownContent";
 import { canChangeArticleStatus, canEditArticle } from "@/lib/editorial";
 import { Textarea } from "@/components/ui/textarea";
 import { humanizeError } from "@/lib/user-messages";
+import { LibraryAttachment } from "@/components/LibraryAttachment";
+import { safeEditorialUrl } from "@/lib/editorial";
+import { validateLibraryFile } from "@/lib/library-files";
 import { InlineLoading } from "@/components/LoadingState";
 
 export const Route = createFileRoute("/_authenticated/blog")({
@@ -76,7 +79,7 @@ function BlogPage() {
     setCover(null); setPdf(null); setOpen(true);
   };
   const upload = async (file: File, kind: string) => {
-    const ext = file.name.split(".").pop()?.toLowerCase() ?? "bin";
+    const ext = await validateLibraryFile(file);
     const path = `${kind}/${crypto.randomUUID()}.${ext}`;
     const { error } = await supabase.storage.from("blog-media").upload(path, file, { contentType: file.type });
     if (error) throw error;
@@ -170,7 +173,7 @@ function BlogPage() {
         <div className="space-y-2"><Label htmlFor="bl-exc">Résumé</Label><Input id="bl-exc" value={form.excerpt} onChange={(e) => setForm({ ...form, excerpt: e.target.value })} /></div>
         <div className="space-y-2"><Label htmlFor="bl-content">Contenu</Label><MarkdownEditor id="bl-content" value={form.content} onChange={(content) => setForm({ ...form, content })} /></div>
         {isBureau && (!editing || editing.author_id === user?.id) ? <div className="space-y-3">
-          <div><Label htmlFor="bl-cover">Photo de couverture</Label><Input id="bl-cover" type="file" accept="image/*" onChange={(e) => setCover(e.target.files?.[0] ?? null)} /></div>
+          <div><Label htmlFor="bl-cover">Photo de couverture</Label><Input id="bl-cover" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setCover(e.target.files?.[0] ?? null)} /></div>
           <div><Label htmlFor="bl-pdf">Document PDF à joindre</Label><Input id="bl-pdf" type="file" accept="application/pdf" onChange={(e) => setPdf(e.target.files?.[0] ?? null)} /></div>
         </div> : null}
       </SidePanel>
@@ -181,7 +184,11 @@ function BlogPage() {
       </SidePanel>
       <SidePanel open={Boolean(reading)} onOpenChange={(value) => { if (!value) setReading(null); }} title={reading?.title ?? "Article"}>
         {reading?.excerpt ? <p className="text-muted-foreground">{reading.excerpt}</p> : null}
+        {reading?.cover_url && !/^https?:/.test(reading.cover_url) ? <LibraryAttachment path={reading.cover_url} name="Photo de couverture" mimeType="image/jpeg" /> : null}
+        {reading?.cover_url && /^https?:/.test(reading.cover_url) && safeEditorialUrl(reading.cover_url) ? <img src={safeEditorialUrl(reading.cover_url)} alt={reading.title} className="max-w-full" /> : null}
         <MarkdownContent content={reading?.content ?? ""} />
+        {reading?.attachment_path && !/^https?:/.test(reading.attachment_path) ? <LibraryAttachment path={reading.attachment_path} name={reading.attachment_name ?? "Document PDF"} mimeType="application/pdf" /> : null}
+        {reading?.attachment_path && /^https?:/.test(reading.attachment_path) && safeEditorialUrl(reading.attachment_path) ? <Button asChild variant="outline"><a href={safeEditorialUrl(reading.attachment_path)} target="_blank" rel="noreferrer">{reading.attachment_name ?? "Document PDF"}</a></Button> : null}
       </SidePanel>
     </AppShell>
   );

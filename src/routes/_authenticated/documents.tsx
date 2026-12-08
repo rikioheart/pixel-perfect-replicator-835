@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { FileText, Plus, Trash2 } from "lucide-react";
+import { FileText, Plus, Trash2, Pencil, Archive, ArchiveRestore } from "lucide-react";
 import { Comments } from "@/components/Comments";
 import { ShareLinkButton } from "@/components/ShareLinkButton";
 import { AppShell } from "@/components/AppShell";
@@ -23,6 +23,11 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { humanizeError } from "@/lib/user-messages";
+import { LibraryAttachment } from "@/components/LibraryAttachment";
+import { createLibraryDocument, LIBRARY_ACCEPT } from "@/lib/library-files";
+import { safeEditorialUrl } from "@/lib/editorial";
+import { EmptyState } from "@/components/EmptyState";
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog";
 import { InlineLoading } from "@/components/LoadingState";
 
 export const Route = createFileRoute("/_authenticated/documents")({
@@ -53,10 +58,14 @@ function DocumentsPage() {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_DOC);
+  const [file, setFile] = useState<File | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [showArchives, setShowArchives] = useState(false);
+  const [toDelete, setToDelete] = useState<string | null>(null);
   const categories = useConfigOptions("DOCUMENT_CATEGORY");
   const proofTypes = useConfigOptions("PROOF_TYPE");
   const { data: contexts = [] } = useQuery({
-    queryKey: ["doc-contexts"],
+    queryKey: ["doc-contexts", user?.id],
     enabled: open,
     queryFn: async () => {
       const [a, e, p] = await Promise.all([
@@ -72,24 +81,27 @@ function DocumentsPage() {
     },
   });
 
-  const { data: documents = [], isLoading } = useQuery({
-    queryKey: ["documents"],
+  const { data: documents = [], isLoading, error, refetch } = useQuery({
+    queryKey: ["documents", user?.id, showArchives],
+    enabled: Boolean(user),
     queryFn: async () => {
       const { data, error } = await supabase
         .from("documents")
         .select("*")
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return data;
+      return data.filter((doc) => showArchives ? Boolean(doc.archived_at) : !doc.archived_at);
     },
   });
 
   const create = useMutation({
     mutationFn: async () => {
       if (form.title.trim().length < 2) throw new Error("Le titre est obligatoire.");
-      if (!/^https?:\/\//.test(form.url)) throw new Error("Le lien doit commencer par http(s)://");
+      if (!user) throw new Error("Reconnectez-vous pour enregistrer un document.");
+      if (!file && !editing && !safeEditorialUrl(form.url)) throw new Error("Ajoutez un fichier ou un lien valide.");
+      if (form.url && !/^https?:\/\//.test(form.url)) throw new Error("Le lien doit commencer par http(s)://");
       const [ct, cid] = form.context ? form.context.split(":") : [null, null];
-      const { error } = await supabase.from("documents").insert({
+      const payload = {
         title: form.title.trim(),
         category: form.category || null,
         proof_type: form.proof_type || null,
@@ -98,14 +110,17 @@ function DocumentsPage() {
         sensitivity: form.sensitivity,
         context_type: ct,
         context_id: cid,
-        uploaded_by: user?.id ?? null,
-      });
-      if (error) throw error;
+        ...(!editing ? { uploaded_by: user.id } : {}),
+      };
+      if (editing) {
+        const { error } = await supabase.from("documents").update(payload).eq("id", editing).select("id").single();
+        if (error) throw error;
+      } else { await createLibraryDocument(payload, file); }
     },
     onSuccess: () => {
       toast.success("Document ajouté.");
       setOpen(false);
-      setForm(EMPTY_DOC);
+      setForm(EMPTY_DOC); setFile(null); setEditing(null);
       void queryClient.invalidateQueries({ queryKey: ["documents"] });
     },
     onError: (error: Error) => toast.error(humanizeError(error)),
@@ -117,9 +132,19 @@ function DocumentsPage() {
       if (error) throw error;
     },
     onSuccess: () => {
+      setToDelete(null);
       toast.success("Document supprimé.");
       void queryClient.invalidateQueries({ queryKey: ["documents"] });
     },
+    onError: (error: Error) => toast.error(humanizeError(error)),
+  });
+
+  const archive = useMutation({
+    mutationFn: async ({ id, archived }: { id: string; archived: boolean }) => {
+      const { error } = await supabase.from("documents").update({ archived_at: archived ? new Date().toISOString() : null }).eq("id", id).select("id").single();
+      if (error) throw error;
+    },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["documents"] }); void queryClient.invalidateQueries({ queryKey: ["external-links"] }); },
     onError: (error: Error) => toast.error(humanizeError(error)),
   });
 
@@ -131,15 +156,16 @@ function DocumentsPage() {
         isBureau ? (
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-              <Button size="sm" className="gap-2">
+              <Button size="sm" className="gap-2" onClick={() => { setEditing(null); setForm(EMPTY_DOC); setFile(null); }}>
                 <Plus className="size-4" /> Ajouter un document
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Nouveau document</DialogTitle>
+                <DialogTitle>{editing ? "Modifier le document" : "Nouveau document"}</DialogTitle>
               </DialogHeader>
               <div className="space-y-3">
+                {!editing ? <div><Label htmlFor="doc-file">Fichier PDF ou image (15 Mo maximum)</Label><Input id="doc-file" type="file" accept={LIBRARY_ACCEPT} onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></div> : null}
                 <div>
                   <Label htmlFor="doc-title">Titre</Label>
                   <Input
@@ -224,7 +250,7 @@ function DocumentsPage() {
               </div>
               <DialogFooter>
                 <Button onClick={() => create.mutate()} disabled={create.isPending}>
-                  Ajouter
+                  {editing ? "Enregistrer" : "Ajouter"}
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -232,10 +258,11 @@ function DocumentsPage() {
         ) : null
       }
     >
-      {isLoading ? (
+      <Button variant="ghost" className="mb-4" onClick={() => setShowArchives(!showArchives)}><Archive className="mr-2 size-4" />{showArchives ? "Retour aux documents actifs" : "Voir les archives"}</Button>
+      {error ? <div><p role="alert">{humanizeError(error)}</p><Button variant="outline" onClick={() => void refetch()}>Réessayer</Button></div> : isLoading ? (
         <InlineLoading label="Chargement des documents…" />
       ) : documents.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Aucun document partagé.</p>
+        <EmptyState title={showArchives ? "Aucun document archivé" : "Aucun document partagé"} message={isBureau ? "Ajoutez un fichier ou un lien à la bibliothèque." : "Les documents partagés avec vous apparaîtront ici."} />
       ) : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {documents.map((doc) => (
@@ -257,24 +284,31 @@ function DocumentsPage() {
                     {doc.visibility === "BUREAU" ? "Bureau" : "Membres"}
                   </Badge>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {doc.storage_path ? <LibraryAttachment path={doc.storage_path} name={doc.file_name ?? doc.title} mimeType={doc.mime_type} /> : null}
+                  {!doc.storage_path && safeEditorialUrl(doc.url) ? (
                   <Button asChild variant="outline" size="sm" className="flex-1">
-                    <a href={doc.url} target="_blank" rel="noreferrer">
+                    <a href={safeEditorialUrl(doc.url)} target="_blank" rel="noreferrer">
                       Ouvrir
                     </a>
                   </Button>
-                  <ShareLinkButton
+                  ) : null}
+                  {!doc.storage_path && doc.visibility !== "BUREAU" && doc.sensitivity !== "SENSIBLE" ? <ShareLinkButton
                     entityType="document"
                     entityId={doc.id}
                     defaultLabel={doc.title}
-                  />
+                  /> : null}
+                  {isBureau ? <>
+                    <Button variant="ghost" size="icon" aria-label={`Modifier ${doc.title}`} onClick={() => { setEditing(doc.id); setFile(null); setForm({ title: doc.title, category: doc.category ?? "", proof_type: doc.proof_type ?? "", url: doc.url, visibility: doc.visibility, sensitivity: doc.sensitivity, context: doc.context_type && doc.context_id ? `${doc.context_type}:${doc.context_id}` : "" }); setOpen(true); }}><Pencil className="size-4" /></Button>
+                    <Button variant="ghost" size="icon" aria-label={`${doc.archived_at ? "Restaurer" : "Archiver"} ${doc.title}`} onClick={() => archive.mutate({ id: doc.id, archived: !doc.archived_at })}>{doc.archived_at ? <ArchiveRestore className="size-4" /> : <Archive className="size-4" />}</Button>
+                  </> : null}
                   {isBureau ? (
                     <Button
                       variant="ghost"
                       size="icon"
                       aria-label="Supprimer le document"
                       className="size-8"
-                      onClick={() => remove.mutate(doc.id)}
+                      onClick={() => setToDelete(doc.id)}
                     >
                       <Trash2 className="size-4" />
                     </Button>
@@ -298,6 +332,7 @@ function DocumentsPage() {
           ))}
         </div>
       )}
+      <AlertDialog open={toDelete !== null} onOpenChange={(value) => { if (!value) setToDelete(null); }}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Supprimer ce document ?</AlertDialogTitle><AlertDialogDescription>Il ne sera plus accessible depuis la bibliothèque. Préférez l’archivage pour pouvoir le retrouver.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Annuler</AlertDialogCancel><AlertDialogAction disabled={remove.isPending} onClick={() => { if (toDelete) remove.mutate(toDelete); }}>Supprimer</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
     </AppShell>
   );
 }

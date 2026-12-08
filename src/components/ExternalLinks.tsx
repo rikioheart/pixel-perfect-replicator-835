@@ -9,9 +9,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { defaultTitle, detectService, normalizeUrl, SERVICE_LABEL, type ServiceKey } from "@/lib/external-links";
 import { humanizeError } from "@/lib/user-messages";
+import { LibraryAttachment } from "@/components/LibraryAttachment";
+import { createLibraryDocument, LIBRARY_ACCEPT } from "@/lib/library-files";
 import { InlineLoading } from "@/components/LoadingState";
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog";
 
-export type LinkContext = "PROJECT" | "ACTIVITY" | "EVENT" | "TASK" | "RESERVATION" | "FORMATION" | "MEETING";
+export type LinkContext = "PROJECT" | "ACTIVITY" | "EVENT" | "TASK" | "RESERVATION" | "FORMATION" | "MEETING" | "HELP_GUIDE" | "JOB_SHEET";
 
 /**
  * Ressources externes d'un contexte : coller un lien, l'ouvrir. Stockées dans `documents`
@@ -21,17 +24,20 @@ export function ExternalLinks({ contextType, contextId, title = "Ressources et l
   { contextType: LinkContext; contextId: string; title?: string; embedded?: boolean }) {
   const { user, isBureau } = useAuth();
   const qc = useQueryClient();
-  const key = ["external-links", contextType, contextId];
+  const key = ["external-links", contextType, contextId, user?.id];
+  const [file, setFile] = useState<File | null>(null);
+  const [toDelete, setToDelete] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [url, setUrl] = useState("");
   const [label, setLabel] = useState("");
   const [sensitivity, setSensitivity] = useState("INTERNE");
 
-  const { data: links = [], isLoading } = useQuery({
+  const { data: links = [], isLoading, error, refetch } = useQuery({
     queryKey: key,
+    enabled: Boolean(user),
     queryFn: async () => {
-      const { data, error } = await supabase.from("documents").select("id, title, url, service, sensitivity, uploaded_by")
-        .eq("context_type", contextType).eq("context_id", contextId).order("created_at");
+      const { data, error } = await supabase.from("documents").select("id, title, url, service, sensitivity, uploaded_by, storage_path, file_name, mime_type")
+        .is("archived_at", null).eq("context_type", contextType).eq("context_id", contextId).order("created_at");
       if (error) throw error;
       return data;
     },
@@ -49,15 +55,14 @@ export function ExternalLinks({ contextType, contextId, title = "Ressources et l
   const add = useMutation({
     mutationFn: async () => {
       const clean = normalizeUrl(url);
-      if (!clean) throw new Error("Ce lien n'est pas valide.");
-      const { error } = await supabase.from("documents").insert({
-        title: label.trim() || defaultTitle(clean), url: clean, service: detectService(clean),
+      if (!file && !clean) throw new Error("Ajoutez un fichier ou un lien valide.");
+      await createLibraryDocument({
+        title: label.trim() || file?.name || defaultTitle(clean ?? ""), url: clean ?? "", service: clean ? detectService(clean) : null,
         context_type: contextType, context_id: contextId, sensitivity, visibility: "ASSOCIATION",
         category: "LIEN_EXTERNE", uploaded_by: user?.id ?? null,
-      });
-      if (error) throw error;
+      }, file);
     },
-    onSuccess: () => { setUrl(""); setLabel(""); setAdding(false); toast.success("Lien ajouté."); void qc.invalidateQueries({ queryKey: key }); },
+    onSuccess: () => { setFile(null); void qc.invalidateQueries({ queryKey: ["documents"] }); setUrl(""); setLabel(""); setAdding(false); toast.success("Ressource ajoutée."); void qc.invalidateQueries({ queryKey: key }); },
     onError: (e: Error) => toast.error(e.message.includes("row-level") ? "Ajouter un lien ici est réservé aux responsables de cet espace. Le Bureau peut vous aider si besoin." : humanizeError(e)),
   });
   const remove = useMutation({
@@ -65,7 +70,7 @@ export function ExternalLinks({ contextType, contextId, title = "Ressources et l
       const { error } = await supabase.from("documents").delete().eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => void qc.invalidateQueries({ queryKey: key }),
+    onSuccess: () => { setToDelete(null); void qc.invalidateQueries({ queryKey: key }); void qc.invalidateQueries({ queryKey: ["documents"] }); },
     onError: (e: Error) => toast.error(humanizeError(e)),
   });
 
@@ -91,30 +96,32 @@ export function ExternalLinks({ contextType, contextId, title = "Ressources et l
               <option value="PUBLIC">Public</option><option value="INTERNE">Interne</option>
               {isBureau && <option value="SENSIBLE">Sensible</option>}
             </select></div>
+          {isBureau ? <div className="sm:col-span-4"><Label htmlFor={`lk-file-${contextId}`}>Fichier PDF ou image (15 Mo maximum)</Label><Input id={`lk-file-${contextId}`} type="file" accept={LIBRARY_ACCEPT} onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></div> : null}
           <div className="flex gap-1">
-            <Button type="submit" disabled={!url || add.isPending}>Enregistrer</Button>
-            <Button type="button" variant="ghost" onClick={() => setAdding(false)}>Annuler</Button>
+            <Button type="submit" disabled={(!url && !file) || add.isPending}>Enregistrer</Button>
+            <Button type="button" variant="ghost" onClick={() => { setAdding(false); setFile(null); }}>Annuler</Button>
           </div>
         </form>
       )}
 
-      {isLoading ? <InlineLoading /> : links.length === 0 ? (
-        <p className="mt-2 text-sm text-muted-foreground">Aucun lien pour l'instant.</p>
+      {error ? <div><p role="alert" className="text-sm text-destructive">{humanizeError(error)}</p><Button variant="outline" onClick={() => void refetch()}>Réessayer</Button></div> : isLoading ? <InlineLoading /> : links.length === 0 ? (
+        <p className="mt-2 text-sm text-muted-foreground">Aucune ressource pour l'instant.</p>
       ) : (
         <ul className="mt-3 space-y-1.5">
           {links.map((l) => {
             const s = (l.service ?? detectService(l.url)) as ServiceKey;
             return (
-              <li key={l.id} className="flex items-center gap-2">
+              <li key={l.id} className="flex flex-wrap items-center gap-2">
+                {l.storage_path ? <LibraryAttachment path={l.storage_path} name={l.file_name ?? l.title} mimeType={l.mime_type} /> : (
                 <a href={l.url} target="_blank" rel="noopener noreferrer"
                   className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
                   <ExternalLink className="size-3.5 shrink-0" aria-hidden />
                   <span className="truncate font-medium">{l.title}</span>
                   <span className="ml-auto shrink-0 text-xs text-muted-foreground">{SERVICE_LABEL[s] ?? "Lien externe"}{l.sensitivity === "SENSIBLE" ? " · sensible" : ""}</span>
                   <span className="sr-only">(s'ouvre dans un nouvel onglet)</span>
-                </a>
+                </a>)}
                 {(l.uploaded_by === user?.id || isBureau) && (
-                  <Button size="icon" variant="ghost" aria-label={`Retirer ${l.title}`} onClick={() => remove.mutate(l.id)}><Trash2 className="size-4" /></Button>
+                  <Button size="icon" variant="ghost" aria-label={`Retirer ${l.title}`} onClick={() => setToDelete(l.id)}><Trash2 className="size-4" /></Button>
                 )}
               </li>
             );
@@ -122,6 +129,7 @@ export function ExternalLinks({ contextType, contextId, title = "Ressources et l
         </ul>
       )}
       <p className="mt-2 text-xs text-muted-foreground">L'accès au contenu reste contrôlé par le service externe.</p>
+      <AlertDialog open={toDelete !== null} onOpenChange={(value) => { if (!value) setToDelete(null); }}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Retirer cette ressource ?</AlertDialogTitle><AlertDialogDescription>Elle sera retirée de cette fiche et de la bibliothèque Documents. Vous pouvez aussi l’archiver depuis Documents.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Annuler</AlertDialogCancel><AlertDialogAction disabled={remove.isPending} onClick={() => { if (toDelete) remove.mutate(toDelete); }}>Retirer</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
     </section>
   );
 }

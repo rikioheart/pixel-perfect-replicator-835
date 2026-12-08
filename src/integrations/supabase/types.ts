@@ -989,14 +989,18 @@ export type Database = {
       }
       documents: {
         Row: {
+          archived_at: string | null
           category: string | null
           context_id: string | null
           context_type: string | null
           created_at: string
+          file_name: string | null
           id: string
+          mime_type: string | null
           proof_type: string | null
           sensitivity: string
           service: string | null
+          storage_path: string | null
           title: string
           updated_at: string
           uploaded_by: string | null
@@ -1005,14 +1009,18 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          archived_at?: string | null
           category?: string | null
           context_id?: string | null
           context_type?: string | null
           created_at?: string
+          file_name?: string | null
           id?: string
+          mime_type?: string | null
           proof_type?: string | null
           sensitivity?: string
           service?: string | null
+          storage_path?: string | null
           title: string
           updated_at?: string
           uploaded_by?: string | null
@@ -1020,14 +1028,18 @@ export type Database = {
           visibility?: string
         }
         Update: {
+          archived_at?: string | null
           category?: string | null
           context_id?: string | null
           context_type?: string | null
           created_at?: string
+          file_name?: string | null
           id?: string
+          mime_type?: string | null
           proof_type?: string | null
           sensitivity?: string
           service?: string | null
+          storage_path?: string | null
           title?: string
           updated_at?: string
           uploaded_by?: string | null
@@ -5149,6 +5161,7 @@ export type Database = {
         Args: { _rid: string; _user_id: string }
         Returns: boolean
       }
+      can_read_library_file: { Args: { _path: string }; Returns: boolean }
       can_receive_stamps: { Args: { _user_id: string }; Returns: boolean }
       can_request_terrain: {
         Args: { _activity_id: string; _project_id: string; _user_id: string }
@@ -5388,6 +5401,10 @@ export type Database = {
       }
       is_validated_professional: {
         Args: { _user_id: string }
+        Returns: boolean
+      }
+      library_parent_visible: {
+        Args: { _id: string; _type: string }
         Returns: boolean
       }
       linked_mairies: {
