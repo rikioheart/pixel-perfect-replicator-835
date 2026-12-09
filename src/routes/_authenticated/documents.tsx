@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/dialog";
 import { humanizeError } from "@/lib/user-messages";
 import { LibraryAttachment } from "@/components/LibraryAttachment";
-import { createLibraryDocument, LIBRARY_ACCEPT } from "@/lib/library-files";
+import { createLibraryDocument, deleteLibraryDocument, LIBRARY_ACCEPT } from "@/lib/library-files";
 import { safeEditorialUrl } from "@/lib/editorial";
 import { EmptyState } from "@/components/EmptyState";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog";
@@ -118,7 +118,7 @@ function DocumentsPage() {
       } else { await createLibraryDocument(payload, file); }
     },
     onSuccess: () => {
-      toast.success("Document ajouté.");
+      toast.success(editing ? "Document mis à jour." : "Document ajouté.");
       setOpen(false);
       setForm(EMPTY_DOC); setFile(null); setEditing(null);
       void queryClient.invalidateQueries({ queryKey: ["documents"] });
@@ -128,13 +128,13 @@ function DocumentsPage() {
 
   const remove = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("documents").delete().eq("id", id);
-      if (error) throw error;
+      await deleteLibraryDocument(id);
     },
     onSuccess: () => {
       setToDelete(null);
       toast.success("Document supprimé.");
       void queryClient.invalidateQueries({ queryKey: ["documents"] });
+      void queryClient.invalidateQueries({ queryKey: ["external-links"] });
     },
     onError: (error: Error) => toast.error(humanizeError(error)),
   });
@@ -293,7 +293,7 @@ function DocumentsPage() {
                     </a>
                   </Button>
                   ) : null}
-                  {!doc.storage_path && doc.visibility !== "BUREAU" && doc.sensitivity !== "SENSIBLE" ? <ShareLinkButton
+                  {!doc.storage_path && doc.context_type !== "HELP_GUIDE" && doc.context_type !== "JOB_SHEET" && doc.visibility !== "BUREAU" && doc.sensitivity !== "SENSIBLE" ? <ShareLinkButton
                     entityType="document"
                     entityId={doc.id}
                     defaultLabel={doc.title}

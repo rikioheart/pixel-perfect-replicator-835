@@ -20,6 +20,21 @@ export async function validateLibraryFile(file: File): Promise<string> {
 }
 
 type DocumentInsert = Database["public"]["Tables"]["documents"]["Insert"];
+/** A fresh cache nonce prevents a CDN hit from skipping the current access check. */
+export function downloadLibraryFile(path: string) {
+  return supabase.storage.from("blog-media").download(path, { cacheNonce: crypto.randomUUID() }, { cache: "no-store" });
+}
+/** Remove the private object while its parent row still authorizes Storage, then the row. */
+export async function deleteLibraryDocument(id: string) {
+  const { data: doc, error: readError } = await supabase.from("documents").select("storage_path").eq("id", id).single();
+  if (readError) throw readError;
+  if (doc.storage_path) {
+    const { error } = await supabase.storage.from("blog-media").remove([doc.storage_path]);
+    if (error) throw error;
+  }
+  const { error } = await supabase.from("documents").delete().eq("id", id).select("id").single();
+  if (error) throw error;
+}
 /** Uses the existing document row and private bucket; never persists a signed URL. */
 export async function createLibraryDocument(payload: DocumentInsert, file: File | null) {
   const ext = file ? await validateLibraryFile(file) : null;
@@ -28,7 +43,7 @@ export async function createLibraryDocument(payload: DocumentInsert, file: File 
   if (!file || !ext) return doc.id;
   const path = `documents/${doc.uploaded_by}/${doc.id}/${crypto.randomUUID()}.${ext}`;
   try {
-    const { error: uploadError } = await supabase.storage.from("blog-media").upload(path, file, { contentType: file.type });
+    const { error: uploadError } = await supabase.storage.from("blog-media").upload(path, file, { contentType: file.type, cacheControl: "0" });
     if (uploadError) throw uploadError;
     const { error: linkError } = await supabase.from("documents").update({ storage_path: path, file_name: file.name, mime_type: file.type }).eq("id", doc.id).select("id").single();
     if (linkError) throw linkError;

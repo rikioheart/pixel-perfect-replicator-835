@@ -10,7 +10,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { defaultTitle, detectService, normalizeUrl, SERVICE_LABEL, type ServiceKey } from "@/lib/external-links";
 import { humanizeError } from "@/lib/user-messages";
 import { LibraryAttachment } from "@/components/LibraryAttachment";
-import { createLibraryDocument, LIBRARY_ACCEPT } from "@/lib/library-files";
+import { createLibraryDocument, deleteLibraryDocument, LIBRARY_ACCEPT } from "@/lib/library-files";
 import { InlineLoading } from "@/components/LoadingState";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog";
 
@@ -67,8 +67,7 @@ export function ExternalLinks({ contextType, contextId, title = "Ressources et l
   });
   const remove = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("documents").delete().eq("id", id);
-      if (error) throw error;
+      await deleteLibraryDocument(id);
     },
     onSuccess: () => { setToDelete(null); void qc.invalidateQueries({ queryKey: key }); void qc.invalidateQueries({ queryKey: ["documents"] }); },
     onError: (e: Error) => toast.error(humanizeError(e)),
@@ -128,7 +127,7 @@ export function ExternalLinks({ contextType, contextId, title = "Ressources et l
           })}
         </ul>
       )}
-      <p className="mt-2 text-xs text-muted-foreground">L'accès au contenu reste contrôlé par le service externe.</p>
+      {links.some((link) => !link.storage_path) ? <p className="mt-2 text-xs text-muted-foreground">L'accès aux liens externes reste contrôlé par leur service.</p> : null}
       <AlertDialog open={toDelete !== null} onOpenChange={(value) => { if (!value) setToDelete(null); }}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Retirer cette ressource ?</AlertDialogTitle><AlertDialogDescription>Elle sera retirée de cette fiche et de la bibliothèque Documents. Vous pouvez aussi l’archiver depuis Documents.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Annuler</AlertDialogCancel><AlertDialogAction disabled={remove.isPending} onClick={() => { if (toDelete) remove.mutate(toDelete); }}>Retirer</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
     </section>
   );

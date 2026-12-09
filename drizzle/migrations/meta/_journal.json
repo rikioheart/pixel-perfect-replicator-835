@@ -659,6 +659,27 @@
       "when": 1796739615147,
       "tag": "0093_reuse_documents_private_media",
       "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1796818730325,
+      "tag": "0094_library_metadata_parent_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1796819014598,
+      "tag": "0095_library_context_links_privacy",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1796819075144,
+      "tag": "0096_library_meeting_resource_access",
+      "breakpoints": true
     }
   ]
 }

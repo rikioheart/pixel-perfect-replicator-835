@@ -81,7 +81,7 @@ function BlogPage() {
   const upload = async (file: File, kind: string) => {
     const ext = await validateLibraryFile(file);
     const path = `${kind}/${crypto.randomUUID()}.${ext}`;
-    const { error } = await supabase.storage.from("blog-media").upload(path, file, { contentType: file.type });
+    const { error } = await supabase.storage.from("blog-media").upload(path, file, { contentType: file.type, cacheControl: "0" });
     if (error) throw error;
     return path;
   };
