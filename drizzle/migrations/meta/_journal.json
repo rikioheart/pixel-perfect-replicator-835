@@ -680,6 +680,20 @@
       "when": 1796819075144,
       "tag": "0096_library_meeting_resource_access",
       "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1796918042610,
+      "tag": "0097_selected_security_responsibilities_revocation_inventory",
+      "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1796918180290,
+      "tag": "0098_preserve_project_creation_returning",
+      "breakpoints": true
     }
   ]
 }

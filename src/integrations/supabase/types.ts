@@ -5366,6 +5366,13 @@ export type Database = {
           stock: number
         }[]
       }
+      inventory_purchase_prices: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          inventory_id: string
+          unit_price: number
+        }[]
+      }
       inventory_reserved_quantity: {
         Args: {
           _end: string

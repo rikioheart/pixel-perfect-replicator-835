@@ -7,3 +7,4 @@
 - [x] Lot 6 : recette par rôle avec comptes d'essai, contrôle de confidentialité, GO/NO-GO (NO-GO, 8 contrôles bloquants)
 - [x] Lot 6 : vérifier inscriptions, annulations, liste d’attente, calendrier, tâches, commentaires, guides et budgets avec fixtures temporaires ; nettoyer et produire le bilan versionné
 - [x] Lot 6 : analyser le résultat de sécurité approfondi (5 alertes, couverture incomplète ; NO-GO maintenu)
+- [x] Corriger uniquement les cinq alertes sélectionnées : contrôles de responsabilité, retrait des accès projet/commentaires et prix du matériel ; 33 contrôles API réussis, essais navigateur, 427 tests et nettoyage vérifié

@@ -92,11 +92,20 @@ function InventoryPage() {
   };
 
   const { data: items = [], isLoading } = useQuery({
-    queryKey: ["inventory"],
+    queryKey: ["inventory", user?.id, isBureau],
+    enabled: Boolean(user),
     queryFn: async () => {
-      const { data, error } = await supabase.from("inventory").select("*").is("archived_at", null).order("name");
+      const { data, error } = await supabase.from("inventory")
+        .select("id,name,category,quantity,alert_threshold,location,type,condition,referent_person_id,document_url,description,visibility")
+        .is("archived_at", null).order("name");
       if (error) throw error;
-      return data as Item[];
+      const prices = new Map<string, number | null>();
+      if (isBureau) {
+        const result = await supabase.rpc("inventory_purchase_prices");
+        if (result.error) throw result.error;
+        for (const price of result.data ?? []) prices.set(price.inventory_id, price.unit_price);
+      }
+      return (data ?? []).map((item): Item => ({ ...item, unit_price: prices.get(item.id) ?? null }));
     },
   });
 
