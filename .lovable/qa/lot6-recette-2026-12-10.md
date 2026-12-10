@@ -66,8 +66,20 @@ Aucune erreur JavaScript observée pendant les séries instrumentées de projets
 
 - Les RPC de modération retournent 204 sans contenu : les premiers faux échecs du script ont été exclus et remplacés par lecture du statut HIDDEN/VISIBLE. Même correction pour l'alerte budgétaire : champ réel `kind`, destinataire autre que l'auteur. Ces erreurs de test ne figurent pas parmi les huit blocages.
 - Le contrôle rapide de sécurité demandé est revenu sans finding ; il n'invalide pas les défauts reproduits ci-dessus.
-- Une nouvelle analyse approfondie a été lancée le 10 décembre ; son résultat n'était pas encore reçu à la clôture. Les anciens résultats profonds n'étaient plus à jour.
+- Résultat de l'analyse approfondie reçu le 10 décembre à 15:50 UTC : tâche terminée, mais couverture déclarée `incomplete` et résultats `up_to_date: false`. Cinq alertes de niveau Warning sont remontées ; elles ne constituent pas une analyse exhaustive ni cinq nouveaux tests API reproduits.
 - Aucun finding existant marqué corrigé ou ignoré dans cette recette.
+
+### Alertes supplémentaires de l'analyse approfondie
+
+| Identifiant | Risque signalé |
+| --- | --- |
+| `lov_finding_2c6bbdf388ce8bc7` | `is_project_coordinator` permet à un compte connecté de déterminer les coordinateurs de projets privés en fournissant les identifiants d'autres personnes |
+| `lov_finding_49242b9c4d5d17c6` | `can_validate_registration` permet de sonder les droits de validation d'autres personnes sur des activités/événements |
+| `lov_finding_5ae8477be374db05` | Un compte exclu peut conserver la lecture d'anciens projets dont il reste propriétaire |
+| `lov_finding_70c5a2c41a8cc6a9` | Le prix d'achat du matériel est envoyé dans les données de l'inventaire alors que son affichage est réservé au Bureau |
+| `lov_finding_bfc33bf2c953f9b7` | Un compte suspendu peut conserver la lecture de commentaires de tâches dont il est auteur ou assigné |
+
+Ces alertes renforcent le **NO-GO** et s'ajoutent aux huit écarts reproduits, sans modifier le décompte 159/167. Vérifier chaque signalement contre les fonctions et politiques actuelles avant correction ; le scanner cite aussi des migrations historiques.
 
 ## Limites restant à lever avant GO
 
@@ -77,7 +89,7 @@ Aucune erreur JavaScript observée pendant les séries instrumentées de projets
 - Parcours propriétaire/foyer/pro de partage de chiens, tampons et retrait effectif d'accès.
 - Relecture RGPD/juridique complète : conservation, suppression/export des données, mineurs, consentements, versions des conditions et prestataires ; les contrôles techniques réalisés ne constituent pas une certification juridique.
 - Exhaustivité des routes, clavier/lecteur d'écran et modes sombre/confort : contrôles ciblés, pas une certification de toutes les pages.
-- Résultat de la nouvelle analyse approfondie.
+- Lever les cinq alertes de l'analyse approfondie et obtenir une couverture complète et à jour après correction.
 
 ## Nettoyage vérifié
 
