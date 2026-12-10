@@ -73,11 +73,13 @@ if args.action == "setup":
     guide = create("help_guides", {"title": "RECETTE guide temporaire", "author_id": owner, "status": "PUBLISHED", "visibility": "PRO_BUREAU"}, "guide")
     project = create("projects", {"title": "RECETTE projet temporaire", "owner_id": owner, "created_by": owner, "visibility": "BUREAU"}, "project")
     sheet = create("job_sheets", {"role_title": "RECETTE fiche temporaire", "member_id": owner, "visibility": "PRO_BUREAU"}, "sheet")
+    meeting = create("governance_records", {"title": "RECETTE réunion temporaire", "created_by": owner}, "meeting")
     document("internal")
     document("bureau", visibility="BUREAU", sensitivity="SENSIBLE")
     document("guide-file", context_type="HELP_GUIDE", context_id=guide)
     document("project-file", context_type="PROJECT", context_id=project)
     document("sheet-file", context_type="JOB_SHEET", context_id=sheet)
+    document("meeting-file", context_type="MEETING", context_id=meeting)
     create("documents", {"title": "RECETTE lien guide temporaire", "url": "https://lavoixduchien.fr/", "uploaded_by": owner, "visibility": "ASSOCIATION", "sensitivity": "INTERNE", "context_type": "HELP_GUIDE", "context_id": guide}, "guide-link")
     media = f"pdf/{uuid.uuid4()}.pdf"
     state["files"].append(media); save()
@@ -108,7 +110,7 @@ else:
             checks += 1
             print("OK : " + label)
 
-        for label in ["internal", "bureau", "guide-file", "project-file", "sheet-file"]:
+        for label in ["internal", "bureau", "guide-file", "project-file", "sheet-file", "meeting-file"]:
             path = state["rows"][label]["path"]
             check(download(path, bureau).status_code == 200, "Bureau lit " + label)
             check(download(path, {"apikey": KEY}).status_code >= 400, "Visiteur bloqué : " + label)
