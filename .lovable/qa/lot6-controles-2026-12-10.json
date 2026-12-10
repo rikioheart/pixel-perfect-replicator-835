@@ -1,0 +1,323 @@
+{
+  "checks": [
+    {
+      "label": "Visiteur : accès interne refusé projects",
+      "ok": true
+    },
+    {
+      "label": "Visiteur : accès interne refusé tasks",
+      "ok": true
+    },
+    {
+      "label": "Visiteur : accès interne refusé comments",
+      "ok": true
+    },
+    {
+      "label": "Visiteur : accès interne refusé finance_entries",
+      "ok": true
+    },
+    {
+      "label": "PENDING : accès interne refusé projects",
+      "ok": true
+    },
+    {
+      "label": "PENDING : accès interne refusé tasks",
+      "ok": true
+    },
+    {
+      "label": "PENDING : accès interne refusé comments",
+      "ok": true
+    },
+    {
+      "label": "PENDING : accès interne refusé finance_entries",
+      "ok": true
+    },
+    {
+      "label": "PENDING : inscription privée refusée",
+      "ok": false
+    },
+    {
+      "label": "PENDING : budget refusé",
+      "ok": true
+    },
+    {
+      "label": "PENDING : coordonnées privées refusées",
+      "ok": true
+    },
+    {
+      "label": "PENDING : file de validation vide",
+      "ok": true
+    },
+    {
+      "label": "REFUSED : refus lecture projects",
+      "ok": true
+    },
+    {
+      "label": "REFUSED : refus lecture tasks",
+      "ok": true
+    },
+    {
+      "label": "REFUSED : refus lecture comments",
+      "ok": true
+    },
+    {
+      "label": "REFUSED : inscription événement réservée aux membres refusée",
+      "ok": false
+    },
+    {
+      "label": "ACTIVE : lecture autorisée projects",
+      "ok": true
+    },
+    {
+      "label": "ACTIVE : lecture autorisée tasks",
+      "ok": true
+    },
+    {
+      "label": "ACTIVE : budget prévu non exposé sans droit financier",
+      "ok": false
+    },
+    {
+      "label": "ACTIVE : synthèse financière refusée",
+      "ok": true
+    },
+    {
+      "label": "ACTIVE : pas Bureau",
+      "ok": true
+    },
+    {
+      "label": "ACTIVE : auto-attribution Bureau refusée",
+      "ok": true
+    },
+    {
+      "label": "ACTIVE : confirmation directe si une place libre",
+      "ok": true
+    },
+    {
+      "label": "Bureau : deuxième inscription en liste attente",
+      "ok": true
+    },
+    {
+      "label": "ACTIVE : annuler sa propre inscription",
+      "ok": true
+    },
+    {
+      "label": "Liste attente : promotion automatique",
+      "ok": true
+    },
+    {
+      "label": "ACTIVE : réinscription après annulation possible",
+      "ok": false
+    },
+    {
+      "label": "Bureau : demande événement présente dans la file",
+      "ok": true
+    },
+    {
+      "label": "Bureau : confirmer la demande",
+      "ok": true
+    },
+    {
+      "label": "Bureau : transition confirmé vers refusé bloquée",
+      "ok": false
+    },
+    {
+      "label": "Annulation : motif obligatoire",
+      "ok": true
+    },
+    {
+      "label": "Annulation : membre non responsable refusé",
+      "ok": true
+    },
+    {
+      "label": "Annulation : Bureau autorisé avec motif",
+      "ok": true
+    },
+    {
+      "label": "Annulation : état et motif persistés",
+      "ok": true
+    },
+    {
+      "label": "Annulation : nouvelles inscriptions refusées",
+      "ok": true
+    },
+    {
+      "label": "ACTIVE : ajouter un commentaire",
+      "ok": true
+    },
+    {
+      "label": "ACTIVE : modifier son commentaire avec date",
+      "ok": true
+    },
+    {
+      "label": "ACTIVE : changer auteur refusé",
+      "ok": true
+    },
+    {
+      "label": "Guide : archivage Bureau",
+      "ok": true
+    },
+    {
+      "label": "Guide : archive retirée aux lecteurs",
+      "ok": true
+    },
+    {
+      "label": "Guide : restauration Bureau",
+      "ok": true
+    },
+    {
+      "label": "Guide : publication directe membre refusée",
+      "ok": true
+    },
+    {
+      "label": "Modération vérifiée : report_comment",
+      "ok": true
+    },
+    {
+      "label": "Modération vérifiée : moderate_comment",
+      "ok": true
+    },
+    {
+      "label": "Modération : message réellement masqué",
+      "ok": true
+    },
+    {
+      "label": "Modération : édition masquée réellement refusée",
+      "ok": true
+    },
+    {
+      "label": "Modération : restauration vérifiée",
+      "ok": true
+    },
+    {
+      "label": "Modération : message réellement restauré",
+      "ok": true
+    },
+    {
+      "label": "Coordinateur : rôle de projet reconnu",
+      "ok": true
+    },
+    {
+      "label": "Coordinateur : budget refusé sans droit financier",
+      "ok": true
+    },
+    {
+      "label": "Coordinateur : modification budget refusée",
+      "ok": true
+    },
+    {
+      "label": "Coordinateur : liens tâche vers étape et guide",
+      "ok": true
+    },
+    {
+      "label": "Budget Bureau : prévu 100 dépenses 120 justificatif 1",
+      "ok": true
+    },
+    {
+      "label": "Budget : dépense révisable",
+      "ok": true
+    },
+    {
+      "label": "Budget : dépenses et justificatifs invisibles coordinateur",
+      "ok": true
+    },
+    {
+      "label": "Calendrier : demande PENDING créée",
+      "ok": true
+    },
+    {
+      "label": "Calendrier : ne contient pas inscription Bureau seul",
+      "ok": true
+    },
+    {
+      "label": "Calendrier : flux personnel HTTP 200",
+      "ok": true
+    },
+    {
+      "label": "Calendrier : cache privé sans stockage",
+      "ok": true
+    },
+    {
+      "label": "Calendrier : PENDING non présenté comme confirmé",
+      "ok": false
+    },
+    {
+      "label": "Calendrier : ancien lien révoqué après rotation",
+      "ok": true
+    },
+    {
+      "label": "Calendrier : révocation explicite",
+      "ok": true
+    },
+    {
+      "label": "Calendrier : aucune donnée après révocation",
+      "ok": true
+    },
+    {
+      "label": "Annulation directe : motif absent refusé",
+      "ok": false
+    },
+    {
+      "label": "Notifications : Bureau promu notifié",
+      "ok": true
+    },
+    {
+      "label": "Confidentialité : notifications autre compte invisibles",
+      "ok": true
+    },
+    {
+      "label": "Professionnel : qualité validée par Bureau",
+      "ok": true
+    },
+    {
+      "label": "Professionnel : reconnu actif",
+      "ok": true
+    },
+    {
+      "label": "Professionnel : cumul avec particulier conservé",
+      "ok": true
+    },
+    {
+      "label": "Professionnel : accès espace chiens partagés",
+      "ok": true
+    },
+    {
+      "label": "Professionnel : pas accès chiens Bureau",
+      "ok": true
+    },
+    {
+      "label": "Liste attente : membre WAITLIST confirmé",
+      "ok": true
+    },
+    {
+      "label": "Liste attente : membre promu CONFIRMED",
+      "ok": true
+    },
+    {
+      "label": "Liste attente : alerte reçue par membre promu",
+      "ok": true
+    },
+    {
+      "label": "Validation UI : demande PENDING préparée",
+      "ok": true
+    },
+    {
+      "label": "Capacité : Bureau ne peut dépasser capacité par modification directe",
+      "ok": false
+    },
+    {
+      "label": "Budget : autre Bureau reçoit une alerte sans montant",
+      "ok": true
+    },
+    {
+      "label": "Budget : même dépassement ne répète pas alerte autre Bureau",
+      "ok": true
+    }
+  ],
+  "summary": {
+    "passed": 70,
+    "total": 78,
+    "unit_tests": 427,
+    "library_pending": 42,
+    "library_active": 47
+  }
+}
