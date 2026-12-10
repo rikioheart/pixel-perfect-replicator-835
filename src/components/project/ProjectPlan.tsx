@@ -139,10 +139,10 @@ export function ProjectPlan({ projectId, canManage, userId, onOpenTask, focusMil
                   <ul className="mt-2 space-y-1">
                     {own.map((t) => (
                       <li key={t.id}>
-                        <button type="button" onClick={() => onOpenTask(t.id)} className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted">
+                        <Button type="button" variant="ghost" onClick={() => onOpenTask(t.id)} className="grid h-auto w-full grid-cols-[minmax(0,1fr)_auto] gap-2 rounded-md px-2 py-1.5 text-left text-sm font-normal hover:bg-muted">
                           <span className="min-w-0 truncate">{t.title}</span>
                           <Badge variant="outline" className="shrink-0">{TASK_STATUS_LABEL[t.status] ?? t.status}</Badge>
-                        </button>
+                        </Button>
                       </li>
                     ))}
                   </ul>
