@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { PROJECT_COLUMNS } from "@/lib/project-columns";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -201,7 +202,7 @@ export function ProjectDetailPanel({
     try {
       const { data: fullRow } = await supabase
         .from("projects")
-        .select("*")
+        .select(PROJECT_COLUMNS)
         .eq("id", project.id)
         .maybeSingle();
       const { error } = await supabase.from("projects").delete().eq("id", project.id);

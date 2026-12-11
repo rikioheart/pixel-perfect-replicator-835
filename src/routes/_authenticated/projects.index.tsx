@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PROJECT_COLUMNS } from "@/lib/project-columns";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -68,7 +69,7 @@ function ProjectsPage() {
       (
         await supabase
           .from("projects")
-          .select("*, project_categories(name)")
+          .select(`${PROJECT_COLUMNS},project_categories(name)`)
           .order("created_at", { ascending: false })
       ).data ?? [],
   });

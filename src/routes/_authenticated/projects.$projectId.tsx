@@ -1,4 +1,5 @@
 import { DetailHeader } from "@/components/DetailHeader";
+import { PROJECT_COLUMNS } from "@/lib/project-columns";
 import { ProjectBudget } from "@/components/project/ProjectBudget";
 import { useSensitiveRights } from "@/lib/permissions";
 import { ENTITY_ICON } from "@/lib/entity-icons";
@@ -112,7 +113,7 @@ function ProjectDetail() {
       (
         await supabase
           .from("projects")
-          .select("*, project_categories(name)")
+          .select(`${PROJECT_COLUMNS},project_categories(name)`)
           .eq("id", projectId)
           .maybeSingle()
       ).data,

@@ -115,3 +115,28 @@ Analyse terminée, toutes les familles couvertes ; aucun constat sur la base, le
 - Ancien lien calendrier encore lisible.
 
 Les cinq corrections du 10/12 ne réapparaissent pas. **Décision inchangée : NO-GO** (8 blocages Lot 6 + 10 avertissements à trier).
+
+## Reprise du 11/12/2026 : huit blocages corrigés et revérifiés
+
+Correction en base (0099) puis recette API avec deux comptes fictifs temporaires (24/24 contrôles réussis, nettoyage vérifié, audit `recette.lot6b.cleanup`) :
+- L6-01/02 : compte PENDING puis REFUSED refusé à l'inscription activité, événement et insertion directe.
+- L6-03 : lecture de `budget_amount` refusée à un membre ; projets toujours lisibles sans le montant.
+- L6-04 : réinscription possible après annulation.
+- L6-05 : CONFIRMED → REJECTED refusé ; matrice appliquée au Bureau ; personne ne décide de sa propre inscription.
+- L6-06 : demande en attente absente du flux agenda ; confirmée présente ; flux vide pour un compte radié.
+- L6-07 : passage direct à « annulé » refusé ; annulation avec motif acceptée.
+- L6-08 : réactivation d'une inscription annulée refusée ; confirmation depuis la liste d'attente refusée quand c'est complet ; promotion automatique toujours fonctionnelle.
+
+### Tri des 10 avertissements (aucun constat modifié dans l'onglet Sécurité)
+| Avertissement | Verdict |
+| --- | --- |
+| Bureau gagnant d'un concours | Faux positif : saisie des lauréats = rôle normal du Bureau |
+| Membre s'attribue des tampons | Faux positif pour les membres (modification réservée au Bureau) ; reste une écriture directe possible du total par le Bureau : risque faible réel |
+| Bureau s'attribue des tampons via sa participation | Réel, désormais fermé par 0099 (insertion forcée en attente, pas de décision sur soi) ; à confirmer par une nouvelle analyse |
+| Coordinateur accepte sa propre proposition | Faux positif : aucun droit gagné, il coordonne déjà le projet |
+| Coordinateur valide sa propre tâche | Choix de gouvernance à trancher (petites équipes), pas une faille technique |
+| Bureau publie ses propres articles | Faux positif : la publication est le rôle du Bureau |
+| Droits d'autrui sur tâches / activités / matériel | Réels, faible gravité (déduction de rôles par identifiants) ; non corrigés |
+| Ancien lien d'agenda | Réel, fermé par 0099 (compte non actif ⇒ flux vide) |
+
+**Décision : NO-GO maintenu** jusqu'à décision sur les avertissements restants et nouvelle analyse approfondie ; les huit blocages de recette sont levés.
