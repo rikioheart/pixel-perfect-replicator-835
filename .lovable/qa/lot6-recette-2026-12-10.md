@@ -105,3 +105,13 @@ Ces alertes renforcent le **NO-GO** et s'ajoutent aux huit écarts reproduits, s
 1. Corriger L6-01 à L6-03 et L6-07/L6-08 en priorité (accès, confidentialité, garde des actions).
 2. Corriger L6-04 à L6-06 (cycle d'inscription et agenda).
 3. Rejouer les 167 contrôles et les parcours navigateur, puis compléter les tests concurrents et les limites métier avant nouvelle décision GO/NO-GO.
+## Analyse approfondie du 11/12/2026 (couverture complète)
+
+Analyse terminée, toutes les familles couvertes ; aucun constat sur la base, les dépendances ni les MCP. Dix avertissements (aucun critique), non corrigés :
+- Bureau : se désigner gagnant d'un concours ; s'attribuer des tampons ; publier ses propres articles.
+- Membre : s'attribuer des tampons de fidélité.
+- Tout membre connecté : vérifier les droits d'autrui sur tâches, activités et matériel.
+- Coordinateur : approuver sa propre proposition de projet ou sa propre tâche.
+- Ancien lien calendrier encore lisible.
+
+Les cinq corrections du 10/12 ne réapparaissent pas. **Décision inchangée : NO-GO** (8 blocages Lot 6 + 10 avertissements à trier).
