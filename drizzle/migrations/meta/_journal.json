@@ -708,6 +708,13 @@
       "when": 1797002199099,
       "tag": "0100_selected_security_self_award_and_oracles",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1797097802208,
+      "tag": "0101_selected_security_rex_ag_share_stamps",
+      "breakpoints": true
     }
   ]
 }
