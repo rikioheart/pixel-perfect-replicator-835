@@ -1,10 +1,12 @@
 # Lot 6 — recette du 10 décembre 2026
 
-## Décision : NO-GO
+## Décision actualisée au 12 décembre 2026 : NO-GO pour la mise en ligne
 
-La recette est effectuée et documentée, mais la mise en ligne reste bloquée. Les contrôles réels reproduisent huit écarts. Aucune correction métier ni migration n'a été appliquée pendant cette recette ; rien n'a été publié.
+Les huit blocages initiaux sont corrigés et revérifiés. Les quatre derniers parcours de sécurité corrigés ont également réussi **10 contrôles API sur 10** avec des comptes fictifs. Le NO-GO ne résulte donc pas d'un échec dans ces derniers contrôles, mais d'une validation globale encore incomplète : toute la recette n'a pas été rejouée après les dernières corrections et plusieurs limites restent ouvertes. Rien n'a été publié.
 
-## Méthode et preuves
+Les sections suivantes conservent l'historique de la recette initiale ; le bilan actualisé et ses limites figurent en fin de document.
+
+## Méthode et preuves — recette initiale du 10 décembre
 
 - Base actuelle, deux comptes fictifs temporaires créés par l'outil de session. Aucun compte réel utilisé, aucun mot de passe demandé.
 - Profils exercés successivement : visiteur, PENDING, REFUSED, particulier ACTIVE, coordinateur d'un projet fictif, professionnel validé cumulant particulier, Bureau financier. Le Bureau ajouté au second compte uniquement après les contrôles d'absence de privilèges.
@@ -34,7 +36,7 @@ Identité vérifiée dans Mon espace avant chaque série. Aucun parcours annonc�
 
 Aucune erreur JavaScript observée pendant les séries instrumentées de projets, commentaires, budget, validation et calendrier.
 
-## Huit contrôles bloquants
+## Huit contrôles bloquants initiaux — corrigés le 11 décembre
 
 | Réf. | Écart confirmé | Impact / correction attendue |
 | --- | --- | --- |
@@ -79,7 +81,7 @@ Aucune erreur JavaScript observée pendant les séries instrumentées de projets
 | `lov_finding_70c5a2c41a8cc6a9` | Le prix d'achat du matériel est envoyé dans les données de l'inventaire alors que son affichage est réservé au Bureau |
 | `lov_finding_bfc33bf2c953f9b7` | Un compte suspendu peut conserver la lecture de commentaires de tâches dont il est auteur ou assigné |
 
-Ces alertes renforcent le **NO-GO** et s'ajoutent aux huit écarts reproduits, sans modifier le décompte 159/167. Vérifier chaque signalement contre les fonctions et politiques actuelles avant correction ; le scanner cite aussi des migrations historiques.
+Ces cinq alertes ont ensuite fait l'objet de corrections ciblées et de **33/33 contrôles API réussis**. Elles ne figurent donc plus parmi les blocages ouverts. Le décompte 159/167 reste celui de la recette initiale ; il ne constitue pas une nouvelle recette globale après correction.
 
 ## Limites restant à lever avant GO
 
@@ -89,7 +91,8 @@ Ces alertes renforcent le **NO-GO** et s'ajoutent aux huit écarts reproduits, s
 - Parcours propriétaire/foyer/pro de partage de chiens, tampons et retrait effectif d'accès.
 - Relecture RGPD/juridique complète : conservation, suppression/export des données, mineurs, consentements, versions des conditions et prestataires ; les contrôles techniques réalisés ne constituent pas une certification juridique.
 - Exhaustivité des routes, clavier/lecteur d'écran et modes sombre/confort : contrôles ciblés, pas une certification de toutes les pages.
-- Lever les cinq alertes de l'analyse approfondie et obtenir une couverture complète et à jour après correction.
+- Rejouer l'ensemble des 167 contrôles initiaux après toutes les corrections, et non seulement les séries ciblées.
+- Obtenir une nouvelle analyse approfondie complète et à jour après les dernières corrections.
 
 ## Nettoyage vérifié
 
@@ -127,7 +130,7 @@ Correction en base (0099) puis recette API avec deux comptes fictifs temporaires
 - L6-07 : passage direct à « annulé » refusé ; annulation avec motif acceptée.
 - L6-08 : réactivation d'une inscription annulée refusée ; confirmation depuis la liste d'attente refusée quand c'est complet ; promotion automatique toujours fonctionnelle.
 
-### Tri des 10 avertissements (aucun constat modifié dans l'onglet Sécurité)
+### Tri initial des 10 avertissements, avant leurs corrections ciblées
 | Avertissement | Verdict |
 | --- | --- |
 | Bureau gagnant d'un concours | Faux positif : saisie des lauréats = rôle normal du Bureau |
@@ -139,4 +142,40 @@ Correction en base (0099) puis recette API avec deux comptes fictifs temporaires
 | Droits d'autrui sur tâches / activités / matériel | Réels, faible gravité (déduction de rôles par identifiants) ; non corrigés |
 | Ancien lien d'agenda | Réel, fermé par 0099 (compte non actif ⇒ flux vide) |
 
-**Décision : NO-GO maintenu** jusqu'à décision sur les avertissements restants et nouvelle analyse approfondie ; les huit blocages de recette sont levés.
+**Décision à cette étape : NO-GO maintenu** ; les huit blocages de recette sont levés. Les dix avertissements ont ensuite été traités dans le périmètre demandé, comme précisé ci-dessous.
+
+## Actualisation du 12 décembre 2026 — corrections et tests réussis
+
+### Résultats acquis
+
+- **Huit blocages Lot 6** : corrections revérifiées par **24/24 contrôles API** le 11 décembre, avec nettoyage et trace `recette.lot6b.cleanup`.
+- **Dix constats de sécurité sélectionnés** : correctifs appliqués puis marqués corrigés dans l'outil de sécurité. Le dernier signal global consigné à cette étape était de **427 tests réussis** et un build OK ; cela ne valait pas recette API individualisée de chacun de ces dix constats.
+- **Quatre derniers parcours corrigés** : **10/10 contrôles API réussis** le 12 décembre avec deux comptes fictifs temporaires, l'un Bureau et l'autre adhérent ordinaire.
+
+| Parcours | Contrôles réussis |
+| --- | --- |
+| Retour d'expérience projet | 2/2 : ajout refusé à un adhérent ordinaire sur un projet sans responsable ; ajout Bureau conservé |
+| Émargement d'AG | 3/3 : auto-émargement Bureau refusé, y compris comme mandataire ; émargement d'un autre membre par le Bureau conservé ; adhérent ordinaire refusé |
+| Liens de partage | 2/2 : auteur actif autorisé ; accès refusé après clôture de son adhésion |
+| Tampons de fidélité | 3/3 : auto-attribution Bureau refusée ; ajout sur la carte d'un autre conservé ; auto-attribution d'un adhérent refusée |
+
+### Nettoyage de cette dernière série
+
+- Projet, tâche, AG, événement, cartes, tampons, rôle, alertes et autres lignes créées pour l'essai supprimés ; nettoyage journalisé.
+- Vérification finale en lecture seule le 12 décembre : **zéro profil fictif restant et zéro fiche `people` associée** pour les deux comptes utilisés.
+- Les utilisateurs d'authentification temporaires sont supprimés par le mécanisme de session en fin de tour. Aucune donnée de vrai membre n'a été modifiée.
+
+### Limites explicites des vérifications
+
+- Les 10 derniers contrôles exercent directement les règles de la base via l'API réelle. **Ils ne certifient pas les écrans correspondants** : ces quatre parcours n'ont pas été rejoués de bout en bout dans le navigateur.
+- La série 24/24 validait les huit blocages ; la série 10/10 validait les quatre derniers parcours. **Les 167 contrôles de la recette initiale n'ont pas été intégralement rejoués après l'ensemble des corrections.**
+- Les 427 tests et le build OK sont des signaux antérieurs aux tout derniers essais ciblés ; ils ne remplacent ni une nouvelle exécution globale ni une recette utilisateur.
+- Aucune nouvelle analyse approfondie complète n'a confirmé l'absence d'autres constats après ces corrections. Marquer les constats sélectionnés comme corrigés ne constitue pas un test d'intrusion exhaustif.
+- Restent notamment à couvrir : concurrence de capacité et promotion, libération effective des ressources réservées, inscription complète avec e-mail et rapprochement d'adhésion, parcours navigateur par rôle, accessibilité exhaustive et revue RGPD/juridique.
+
+## Bilan GO/NO-GO actualisé
+
+- **GO sur le périmètre des quatre derniers correctifs** : leurs 10 contrôles ciblés réussissent et les données d'essai sont nettoyées.
+- **NO-GO pour la publication globale** : aucun échec nouveau n'est constaté dans cette série, mais la régression complète, les parcours navigateur associés et les limites ci-dessus ne sont pas levés.
+
+Conditions minimales d'un nouveau GO : rejouer la recette globale après corrections, exercer les parcours concernés dans l'application avec des comptes fictifs, vérifier le nettoyage, puis actualiser l'analyse de sécurité et cette décision.
