@@ -8,3 +8,8 @@
 - [x] Lot 6 : vérifier inscriptions, annulations, liste d’attente, calendrier, tâches, commentaires, guides et budgets avec fixtures temporaires ; nettoyer et produire le bilan versionné
 - [x] Lot 6 : analyser le résultat de sécurité approfondi (5 alertes, couverture incomplète ; NO-GO maintenu)
 - [x] Corriger uniquement les cinq alertes sélectionnées : contrôles de responsabilité, retrait des accès projet/commentaires et prix du matériel ; 33 contrôles API réussis, essais navigateur, 427 tests et nettoyage vérifié
+- [x] Lot 6 : recette globale rejouée avec trois comptes fictifs ; 50 pages, parcours par rôle, droits, concurrence, ressources, 427 tests et nettoyage vérifié ; GO technique sur le périmètre, NO-GO publication pour les limites restantes
+- [ ] Prépublication : tester création de compte, confirmation e-mail, récupération du mot de passe, rapprochement d’adhésion et paiement importé
+- [ ] Prépublication : rejouer de bout en bout le partage d’un chien, les tampons et le retrait effectif des accès
+- [ ] Prépublication : terminer la revue clavier/lecteur d’écran et la revue RGPD/juridique
+- [ ] Prépublication : relancer l’analyse approfondie après les derniers changements, traiter les constats confirmés puis décider du GO final

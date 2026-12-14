@@ -1,10 +1,12 @@
 # Lot 6 — recette du 10 décembre 2026
 
-## Décision actualisée au 12 décembre 2026 : NO-GO pour la mise en ligne
+## Décision actualisée au 14 décembre 2026 : NO-GO pour la mise en ligne
 
-Les huit blocages initiaux sont corrigés et revérifiés. Les quatre derniers parcours de sécurité corrigés ont également réussi **10 contrôles API sur 10** avec des comptes fictifs. Le NO-GO ne résulte donc pas d'un échec dans ces derniers contrôles, mais d'une validation globale encore incomplète : toute la recette n'a pas été rejouée après les dernières corrections et plusieurs limites restent ouvertes. Rien n'a été publié.
+La recette globale a été rejouée dans l'application avec trois comptes fictifs : **aucun nouveau blocage applicatif n'a été confirmé** sur le périmètre exercé. Les 50 pages contrôlées répondent sans erreur JavaScript ni débordement, les parcours principaux et les règles d'accès sont validés, les 427 tests automatiques réussissent et le nettoyage est vérifié à zéro reste. Cela vaut **GO technique sur le périmètre effectivement rejoué**.
 
-Les sections suivantes conservent l'historique de la recette initiale ; le bilan actualisé et ses limites figurent en fin de document.
+Le **NO-GO pour la publication** est maintenu uniquement pour les limites encore ouvertes : création de compte avec e-mail et rapprochement d'adhésion, certains partages de chiens de bout en bout, accessibilité exhaustive, revue RGPD/juridique et nouvelle analyse approfondie après les derniers changements. Rien n'a été publié.
+
+Les sections suivantes conservent l'historique ; la reprise globale, ses preuves et ses limites figurent en fin de document.
 
 ## Méthode et preuves — recette initiale du 10 décembre
 
@@ -179,3 +181,46 @@ Correction en base (0099) puis recette API avec deux comptes fictifs temporaires
 - **NO-GO pour la publication globale** : aucun échec nouveau n'est constaté dans cette série, mais la régression complète, les parcours navigateur associés et les limites ci-dessus ne sont pas levés.
 
 Conditions minimales d'un nouveau GO : rejouer la recette globale après corrections, exercer les parcours concernés dans l'application avec des comptes fictifs, vérifier le nettoyage, puis actualiser l'analyse de sécurité et cette décision.
+
+## Reprise de la recette globale — 14 décembre 2026
+
+### Périmètre et résultats
+
+Trois comptes fictifs temporaires ont été utilisés : un adhérent actif, un professionnel validé cumulant la qualité de particulier, et un membre du Bureau. Aucun compte ni contenu d'un membre réel n'a servi de fixture.
+
+- **50 pages ouvertes** : 7 publiques, 26 membres et 17 Bureau ; **50 réponses HTTP 200**, aucune déconnexion inattendue, aucune erreur JavaScript et aucun débordement horizontal mesuré.
+- **Adhérent** : accueil chargé, « Plus tard » persistant après rechargement, chien créé par le formulaire, première étape disparue après ajout, foyer relu, inscription PENDING complète et demande retrouvée dans Mes participations.
+- **Projet coordinateur** : aucun onglet Budget, étape créée, tâche liée créée, panneau latéral ouvert sans quitter le projet, commentaire créé/corrigé avec mention « modifié », carte synthétique et détaillée relues.
+- **Bureau** : demande confirmée depuis la file, budget 100 € et dépense 120 € relus avec dépassement, guide archivé puis restauré, console et synthèses chargées.
+- **Professionnel** : espace et chiens accompagnés accessibles, aucun raccourci ni accès à la Console Bureau, qualité particulier conservée.
+- **Mobile 390 × 844** : accueil, foyer, projet et calendrier sans débordement ; captures vérifiées. Le mode sombre et le commentaire modifié ont également été contrôlés visuellement.
+- **API réelle** : 35 réussites automatiques sur 38 contrôles principaux, plus trois comportements confirmés séparément après correction des lectures du script. Il ne s'agit pas de trois défauts applicatifs : confirmation d'une ancienne inscription déjà annulée correctement refusée, promotion relue sur le mauvais utilisateur par le script, notification recherchée sous le mauvais type (`REGISTRATION_PROMOTED` étant le type réel).
+- **Comptes inactifs** : **11/11 contrôles PENDING** et **11/11 contrôles REFUSED** ; aucune lecture interne, inscription, donnée financière ou fonction Bureau accessible.
+- **Médiathèque** : **42/42 contrôles PENDING** et **47/47 contrôles ACTIVE**, fichiers et droits parents compris.
+- **Concurrence** : deux inscriptions simultanées pour une capacité de 1 donnent exactement une confirmation et une liste d'attente ; lecture finale cohérente.
+- **Ressources** : matériel libéré lors de l'annulation ; terrain réellement réservé libéré, retour `terrain_released` positif et réservation passée à CANCELLED (**3/3 contrôles terrain**).
+- **Régressions locales** : **427 tests réussis dans 63 fichiers** ; dernier signal de compilation : **build OK**.
+
+Les autres contrôles API couvrent notamment : confidentialité visiteur/membre, budget refusé à la source au coordinateur, absence d'auto-attribution Bureau, protection des coordonnées et alertes, transitions invalides refusées, absence d'auto-décision, iCal privé/no-store, PENDING non confirmé, réinscription, capacité, motif d'annulation obligatoire, modération/restauration, publication directe refusée, prix matériel réservé au Bureau et rotation/révocation du lien agenda.
+
+### Nettoyage vérifié
+
+- Suppression par identifiants exacts des projets, activités, événement, tâche, étape, commentaire, guide, inventaire et historique de stock, finance, réservations matériel et terrain, participations, foyer, chien, cartes et tampons fictifs.
+- Suppression des alertes, liens agenda, préférences, rôles, qualité professionnelle temporaire, profils et fiches `people` des trois comptes.
+- Contrôle final : **0 reste dans les neuf familles vérifiées** (comptes liés, activités, chiens/foyer, éditorial, événements, opérations, people, profils, projets) et **0 fichier fictif restant** parmi les huit chemins de la médiathèque.
+- Une première tentative de nettoyage a été refusée par la clé étrangère de l'historique de stock ; l'historique fictif a été retiré puis toute la procédure a réussi. Aucune donnée réelle n'était visée.
+- Trace unique conservée : `audit_logs.action = recette.lot6global.cleanup`. Les utilisateurs d'authentification temporaires sont supprimés par le mécanisme de session en fin de tour.
+
+### Limites qui maintiennent le NO-GO publication
+
+- Cette reprise est une **nouvelle couverture globale**, pas l'exécution littérale du même script de 167 contrôles ; elle ne doit donc pas être présentée comme « 167/167 ».
+- Création complète d'un compte avec confirmation e-mail, récupération du mot de passe, rapprochement d'adhésion et paiement importé non exercés de bout en bout.
+- Partage propriétaire/foyer/professionnel d'un chien et retrait effectif d'accès non rejoués intégralement dans les écrans ; les contrôles ciblés antérieurs restent valables pour leur seul périmètre.
+- Pas de certification exhaustive clavier/lecteur d'écran sur toutes les pages, ni de certification juridique RGPD/CGU/CGV.
+- Aucune nouvelle analyse approfondie de sécurité n'a été lancée dans cette reprise ; les derniers changements doivent encore être relus par cet outil.
+
+### Décision et suite
+
+- **GO technique sur le périmètre effectivement testé**, sans nouveau blocage confirmé.
+- **NO-GO pour la mise en ligne tant que les limites ci-dessus restent ouvertes.**
+- Suite : 1) parcours compte/e-mail/adhésion ; 2) partage et retrait d'accès chien ; 3) accessibilité et revue juridique ; 4) nouvelle analyse approfondie, corrections éventuelles et décision finale.
