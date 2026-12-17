@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SidePanel } from "@/components/SidePanel";
 import { MarkdownEditor } from "@/components/MarkdownEditor";
 import { MarkdownContent } from "@/components/MarkdownContent";
@@ -128,11 +128,11 @@ function BlogPage() {
     <AppShell title="Journal" subtitle="La vie de l’association" actions={
       <Button size="sm" className="gap-2" onClick={() => start(null)}><Plus className="size-4" />Nouvel article</Button>
     }>
-      <Tabs value={tab} onValueChange={setTab} className="mb-5">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList><TabsTrigger value="published">Articles publiés</TabsTrigger><TabsTrigger value="drafts">Brouillons</TabsTrigger><TabsTrigger value="review">En relecture</TabsTrigger>
           {isBureau ? <TabsTrigger value="archived">Archives</TabsTrigger> : null}
         </TabsList>
-      </Tabs>
+      <TabsContent value={tab} className="mt-5">
       {isLoading ? <InlineLoading label="Chargement du journal…" /> : error ? (
         <div className="space-y-2"><p role="alert" className="text-sm text-destructive">{humanizeError(error)}</p><Button variant="outline" onClick={() => void refetch()}>Réessayer</Button></div>
       ) : posts.length === 0 ? <p className="py-4 text-sm text-muted-foreground">Aucun article dans cette rubrique.</p> : (
@@ -166,6 +166,8 @@ function BlogPage() {
           ))}
         </div>
       )}
+      </TabsContent>
+      </Tabs>
       <SidePanel open={open} onOpenChange={setOpen} title={editing ? "Modifier l’article" : "Nouvel article"} footer={
         <><Button variant="outline" onClick={() => setOpen(false)}>Annuler</Button><Button disabled={save.isPending} onClick={() => save.mutate()}>Enregistrer</Button></>
       }>

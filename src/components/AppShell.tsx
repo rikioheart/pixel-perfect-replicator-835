@@ -475,7 +475,7 @@ export function AppShell({
       <FloatingHelpButton />
       <nav aria-label="Accès rapides mobile" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-card px-1 pt-1 shadow-lg md:hidden" style={{ paddingBottom: "max(.5rem, env(safe-area-inset-bottom))" }}>
         {dock.map(t => <Link key={t.to} to={t.to} aria-current={pathname === t.to ? "page" : undefined} className={cn("flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg px-1 text-[11px]", pathname === t.to ? "bg-primary font-semibold text-primary-foreground" : "text-muted-foreground")}><t.icon className="size-5" aria-hidden />{t.label}</Link>)}
-        <Button variant="ghost" onClick={() => setMobileOpen(true)} className="h-auto min-h-14 flex-col gap-1 px-1 text-[11px]" aria-label="Ouvrir tous les espaces"><Menu className="size-5" aria-hidden />Plus</Button>
+        <Button variant="ghost" onClick={() => setMobileOpen(true)} className="h-auto min-h-14 flex-col gap-1 px-1 text-[11px]" aria-label="Plus : ouvrir tous les espaces"><Menu className="size-5" aria-hidden />Plus</Button>
       </nav>
     </div>
   );

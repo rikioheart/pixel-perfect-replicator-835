@@ -307,9 +307,9 @@ function SignUpForm() {
         />
       </div>
       <div className="space-y-2">
-        <Label>Type d'adhésion</Label>
+        <Label id="signupTypeLabel">Type d'adhésion</Label>
         <Select value={form.type} onValueChange={(value) => setForm({ ...form, type: value })}>
-          <SelectTrigger>
+          <SelectTrigger aria-labelledby="signupTypeLabel">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

@@ -43,9 +43,9 @@ export function EntityPeek({ type, id, children, block }: { type: PeekType; id: 
           type="button"
           variant="link"
           className={`min-h-11 max-w-full rounded-sm underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${block ? "h-auto w-full justify-start p-0" : ""}`}
-          aria-label="Afficher les informations autorisées"
         >
           {children}
+          <span className="sr-only"> — afficher les informations autorisées</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-72 text-sm">

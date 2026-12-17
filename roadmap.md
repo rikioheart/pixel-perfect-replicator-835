@@ -11,5 +11,12 @@
 - [x] Lot 6 : recette globale rejouée avec trois comptes fictifs ; 50 pages, parcours par rôle, droits, concurrence, ressources, 427 tests et nettoyage vérifié ; GO technique sur le périmètre, NO-GO publication pour les limites restantes
 - [ ] Prépublication : tester création de compte, confirmation e-mail, récupération du mot de passe, rapprochement d’adhésion et paiement importé
 - [ ] Prépublication : rejouer de bout en bout le partage d’un chien, les tampons et le retrait effectif des accès
-- [ ] Prépublication : terminer la revue clavier/lecteur d’écran et la revue RGPD/juridique
+- [x] Prépublication : revue accessibilité (54 écrans, clair/sombre/mobile, clavier) et revue RGPD/juridique ; écarts consignés, écarts confirmés corrigés (rapport `.lovable/qa/accessibilite-rgpd-2026-12-17.md`)
+- [ ] Juridique (attend le Bureau) : textes des mentions légales, de la politique de confidentialité et des CGU ; décisions sur l'accès du Bureau aux alertes personnelles, les durées de conservation, l'IA et les données des enfants
+- [ ] Accessibilité : essai avec un lecteur d'écran et audit des dialogues avec des données fictives ; nommer les listes déroulantes restantes
 - [ ] Prépublication : relancer l’analyse approfondie après les derniers changements, traiter les constats confirmés puis décider du GO final
+- [ ] Liens entre objets (demande du 17/12) : relier activités, événements, formations et animations aux projets et aux tâches ; relier une activité à un projet, un événement ou une tâche ; sorties visibles dans l'agenda
+- [ ] Référents (demande du 17/12) : désigner un référent sur une activité (pas seulement son créateur) et sur une idée, avec la personne qui l'a proposée visible
+- [ ] Personnes sur un projet (demande du 17/12) : depuis la fiche d'un projet, ajouter un contact ou une personne de l'annuaire (professionnel ou particulier), pas seulement une mairie ou un établissement
+- [x] Modifier sur place (demande du 17/12) : bouton « Modifier » sur la fiche d'un projet (même panneau que la liste, membres de l'équipe compris), essayé sur ordinateur et mobile avec un projet fictif
+- [ ] Modifier sur place : vérifier le même besoin sur la fiche d'une tâche

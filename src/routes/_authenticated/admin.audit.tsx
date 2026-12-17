@@ -353,7 +353,7 @@ function AuditPage() {
           </SelectContent>
         </Select>
         <Select value={action} onValueChange={setAction}>
-          <SelectTrigger>
+          <SelectTrigger aria-label="Type d'action">
             <SelectValue placeholder="Type d'action" />
           </SelectTrigger>
           <SelectContent>
@@ -366,7 +366,7 @@ function AuditPage() {
           </SelectContent>
         </Select>
         <Select value={actor} onValueChange={setActor}>
-          <SelectTrigger>
+          <SelectTrigger aria-label="Utilisateur">
             <SelectValue placeholder="Utilisateur" />
           </SelectTrigger>
           <SelectContent>
@@ -380,7 +380,7 @@ function AuditPage() {
           </SelectContent>
         </Select>
         <Select value={entity} onValueChange={setEntity}>
-          <SelectTrigger>
+          <SelectTrigger aria-label="Projet ou tâche">
             <SelectValue placeholder="Projet ou tâche" />
           </SelectTrigger>
           <SelectContent className="max-h-72">
@@ -398,8 +398,8 @@ function AuditPage() {
           </SelectContent>
         </Select>
         <div className="flex gap-2">
-          <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-          <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+          <Input type="date" aria-label="À partir du" value={from} onChange={(e) => setFrom(e.target.value)} />
+          <Input type="date" aria-label="Jusqu'au" value={to} onChange={(e) => setTo(e.target.value)} />
         </div>
       </div>
 

@@ -112,7 +112,7 @@ export function MemberForm({
               set("membership_type", value as MemberFormValues["membership_type"])
             }
           >
-            <SelectTrigger>
+            <SelectTrigger aria-label="Type d'adhésion">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -131,7 +131,7 @@ export function MemberForm({
               set("membership_status", value as MemberFormValues["membership_status"])
             }
           >
-            <SelectTrigger>
+            <SelectTrigger aria-label="Statut">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -153,7 +153,7 @@ export function MemberForm({
               )
             }
           >
-            <SelectTrigger>
+            <SelectTrigger aria-label="Niveau d'implication">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

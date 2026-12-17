@@ -41,13 +41,16 @@ export function NotificationBell() {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="outline" size="sm" className="relative gap-2" aria-label="Notifications">
-          <Bell className="size-4" />
-          <span className="hidden sm:inline">Alertes</span>
+        <Button variant="outline" size="sm" className="relative gap-2">
+          <Bell className="size-4" aria-hidden />
+          <span className="sr-only sm:not-sr-only">Alertes</span>
           {unreadCount > 0 ? (
-            <span className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">
-              {unreadCount > 9 ? "9+" : unreadCount}
-            </span>
+            <>
+              <span className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">
+                {unreadCount > 9 ? "9+" : unreadCount}
+              </span>
+              <span className="sr-only">{unreadCount > 1 ? " non lues" : " non lue"}</span>
+            </>
           ) : null}
         </Button>
       </SheetTrigger>

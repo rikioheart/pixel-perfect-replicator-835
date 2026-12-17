@@ -239,8 +239,8 @@ function NotificationsPage() {
                   >
                     {notification.is_read ? "Marquer non lu" : "Marquer lu"}
                   </Button>
-                  <Button variant="ghost" size="icon" className="size-8" onClick={() => remove.mutate(notification.id)}>
-                    <Trash2 className="size-4" />
+                  <Button variant="ghost" size="icon" className="size-8" aria-label={`Supprimer l'alerte « ${notification.title} »`} onClick={() => remove.mutate(notification.id)}>
+                    <Trash2 className="size-4" aria-hidden />
                   </Button>
                 </div>
               </CardContent>

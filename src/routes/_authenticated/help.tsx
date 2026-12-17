@@ -372,9 +372,10 @@ function HelpCenterPage() {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Rechercher un guide"
+              aria-label="Rechercher un guide"
             />
             <Select value={moduleFilter} onValueChange={setModuleFilter}>
-              <SelectTrigger>
+              <SelectTrigger aria-label="Filtrer par module">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

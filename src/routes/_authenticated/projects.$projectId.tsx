@@ -4,7 +4,8 @@ import { ProjectBudget } from "@/components/project/ProjectBudget";
 import { useSensitiveRights } from "@/lib/permissions";
 import { ENTITY_ICON } from "@/lib/entity-icons";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Network } from "lucide-react";
+import { Network, Pencil } from "lucide-react";
+import { ProjectPanel } from "@/components/panels/ProjectPanel";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ExternalLinks } from "@/components/ExternalLinks";
 import { PlaceInfo } from "@/components/PlaceInfo";
@@ -106,6 +107,7 @@ function ProjectDetail() {
   const financialRights = useSensitiveRights();
   const coordinated = useCoordinatedProjects(user?.id);
   const [closing, setClosing] = useState<string | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
 
   const { data: project } = useQuery({
     queryKey: ["project", projectId],
@@ -235,6 +237,23 @@ function ProjectDetail() {
           <Button asChild size="icon" variant="outline" title="Carte mentale du projet">
             <Link to="/mindmap" search={{ projectId }} aria-label="Carte mentale du projet"><Network className="size-4" aria-hidden="true" /></Link>
           </Button>
+          {canManage ? (
+            <>
+              <Button variant="outline" className="gap-2" onClick={() => setEditOpen(true)}>
+                <Pencil className="size-4" aria-hidden="true" /> Modifier
+              </Button>
+              <ProjectPanel
+                open={editOpen}
+                onOpenChange={setEditOpen}
+                project={project}
+                onSaved={() => {
+                  void queryClient.invalidateQueries({ queryKey: ["project", projectId] });
+                  void queryClient.invalidateQueries({ queryKey: ["project-members", projectId] });
+                  void queryClient.invalidateQueries({ queryKey: ["projects"] });
+                }}
+              />
+            </>
+          ) : null}
           {isBureau || profile?.membership_status === "ACTIVE" ? (
             <NewTaskDialog
               projectId={projectId}

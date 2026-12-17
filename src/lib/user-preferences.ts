@@ -115,14 +115,14 @@ export const FONTS: { value: string; label: string; hint: string; family: string
     label: "Atkinson Hyperlegible",
     hint: "Lettres très distinctes les unes des autres",
     family: '"Atkinson Hyperlegible"',
-    href: "https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap",
+    href: "/fonts/atkinson.css",
   },
   {
     value: "LEXEND",
     label: "Lexend",
     hint: "Formes simples et lettres plus espacées",
     family: '"Lexend"',
-    href: "https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap",
+    href: "/fonts/lexend.css",
   },
 ];
 
@@ -285,7 +285,7 @@ function loadReadingFont(fontFamily: string) {
   const font = FONTS.find((f) => f.value === fontFamily);
   const existing = document.getElementById(FONT_LINK_ID) as HTMLLinkElement | null;
   if (!font?.href) return;
-  if (existing?.href === font.href) return;
+  if (existing?.getAttribute("href") === font.href) return;
   const link = existing ?? document.createElement("link");
   link.id = FONT_LINK_ID;
   link.rel = "stylesheet";

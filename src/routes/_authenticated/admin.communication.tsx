@@ -8,7 +8,7 @@ import { AppShell } from "@/components/AppShell";
 import { BureauConsoleTabs } from "@/components/BureauConsoleTabs";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CommunicationCard } from "@/components/CommunicationCard";
 import { COMMUNICATION_COLUMNS, CommunicationEditor, type Communication } from "@/components/CommunicationEditor";
 import { COMM_CHANNELS, COMM_STATUSES } from "@/lib/project-followup";
@@ -91,14 +91,13 @@ function CommunicationPage() {
       actions={<Button className="gap-2" onClick={() => { setEditing(null); setOpen(true); }}><Plus className="size-4" aria-hidden /> Préparer une communication</Button>}
     >
       <BureauConsoleTabs />
+      <Tabs value={tab} onValueChange={setTab}>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="flex h-auto flex-wrap">
             {COMM_STATUSES.map(([k, l]) => (
               <TabsTrigger key={k} value={k}>{l} ({count(k)})</TabsTrigger>
             ))}
           </TabsList>
-        </Tabs>
         <div className="w-56">
           <Label htmlFor="cm-filter" className="text-xs">Canal</Label>
           <select id="cm-filter" className={selectCls} value={channel} onChange={(e) => setChannel(e.target.value)}>
@@ -108,6 +107,7 @@ function CommunicationPage() {
         </div>
       </div>
 
+      <TabsContent value={tab} className="mt-0">
       {shown.length === 0 ? (
         <p className="text-sm text-muted-foreground">Rien dans cette colonne pour l'instant.</p>
       ) : (
@@ -125,6 +125,8 @@ function CommunicationPage() {
           ))}
         </ul>
       )}
+      </TabsContent>
+      </Tabs>
 
       <CommunicationEditor open={open} onOpenChange={setOpen} editing={editing} onSaved={refresh} />
     </AppShell>

@@ -99,7 +99,7 @@ function MembersPage() {
             />
           </div>
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-48">
+            <SelectTrigger className="w-48" aria-label="Filtrer par statut">
               <SelectValue placeholder="Statut" />
             </SelectTrigger>
             <SelectContent>
@@ -112,7 +112,7 @@ function MembersPage() {
             </SelectContent>
           </Select>
           <Select value={typeFilter} onValueChange={setTypeFilter}>
-            <SelectTrigger className="w-48">
+            <SelectTrigger className="w-48" aria-label="Filtrer par type">
               <SelectValue placeholder="Type" />
             </SelectTrigger>
             <SelectContent>
@@ -140,7 +140,7 @@ function MembersPage() {
                 <th className="px-4 py-3">Statut</th>
                 <th className="px-4 py-3">Territoire</th>
                 <th className="px-4 py-3">Adhésion</th>
-                <th className="px-4 py-3" />
+                <th className="relative px-4 py-3"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>

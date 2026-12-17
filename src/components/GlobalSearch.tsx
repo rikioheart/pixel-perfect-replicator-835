@@ -113,7 +113,7 @@ export function GlobalSearch() {
         variant="outline"
         size="sm"
         className="gap-2"
-        aria-label="Recherche globale"
+        aria-label="Rechercher dans la plateforme"
         onClick={() => setOpen(true)}
       >
         <Search className="size-4" />
