@@ -5,13 +5,12 @@ import { Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { AppShell } from "@/components/AppShell";
-import { BureauConsoleTabs } from "@/components/BureauConsoleTabs";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CommunicationCard } from "@/components/CommunicationCard";
 import { COMMUNICATION_COLUMNS, CommunicationEditor, type Communication } from "@/components/CommunicationEditor";
-import { COMM_CHANNELS, COMM_STATUSES } from "@/lib/project-followup";
+import { COMM_CHANNELS, COMM_STATUSES, communicationLinkLabels } from "@/lib/project-followup";
 
 export const Route = createFileRoute("/_authenticated/admin/communication")({
   head: () => ({
@@ -51,6 +50,12 @@ function CommunicationPage() {
       const owners = [...new Set(rows.map((r) => r.owner_id).filter(Boolean))] as string[];
       const projectIds = [...new Set(rows.map((r) => r.project_id).filter(Boolean))] as string[];
       const taskIds = [...new Set(rows.map((r) => r.task_id).filter(Boolean))] as string[];
+      const ids = (k: "activity_id" | "event_id" | "formation_id" | "contest_id") => [...new Set(rows.map((r) => r[k]).filter(Boolean))] as string[];
+      const titles = async (table: "activities" | "events" | "formations" | "contests", list: string[]) =>
+        new Map(list.length ? ((await supabase.from(table).select("id,title").in("id", list)).data ?? []).map((x) => [x.id, x.title] as const) : []);
+      const [activities, events, formations, contests] = await Promise.all([
+        titles("activities", ids("activity_id")), titles("events", ids("event_id")), titles("formations", ids("formation_id")), titles("contests", ids("contest_id")),
+      ]);
       const [p, pr, t] = await Promise.all([
         owners.length ? supabase.from("profiles").select("id, display_name, first_name, last_name").in("id", owners) : Promise.resolve({ data: [] }),
         projectIds.length ? supabase.from("projects").select("id,title").in("id", projectIds) : Promise.resolve({ data: [] }),
@@ -61,6 +66,7 @@ function CommunicationPage() {
         people.set(x.id, x.display_name || [x.first_name, x.last_name].filter(Boolean).join(" ") || "Membre");
       }
       return {
+        activities, events, formations, contests,
         people,
         projects: new Map(((pr.data ?? []) as { id: string; title: string }[]).map((x) => [x.id, x.title])),
         tasks: new Map(((t.data ?? []) as { id: string; title: string }[]).map((x) => [x.id, x.title])),
@@ -90,7 +96,6 @@ function CommunicationPage() {
       subtitle="Valider puis publier dans « Actualités ». Rien n'est diffusé automatiquement ailleurs."
       actions={<Button className="gap-2" onClick={() => { setEditing(null); setOpen(true); }}><Plus className="size-4" aria-hidden /> Préparer une communication</Button>}
     >
-      <BureauConsoleTabs />
       <Tabs value={tab} onValueChange={setTab}>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <TabsList className="flex h-auto flex-wrap">
@@ -119,6 +124,7 @@ function CommunicationPage() {
               ownerName={c.owner_id ? refs?.people.get(c.owner_id) : undefined}
               projectTitle={c.project_id ? refs?.projects.get(c.project_id) : undefined}
               taskTitle={c.task_id ? refs?.tasks.get(c.task_id) : undefined}
+              linkLabels={refs ? communicationLinkLabels(c, refs) : []}
               onEdit={(x) => { setEditing(x); setOpen(true); }}
               onChanged={refresh}
             />

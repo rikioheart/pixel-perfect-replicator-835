@@ -22,7 +22,15 @@
 - [x] (fait le 17/12, essayé écran + droits) Référents : désigner un référent sur une activité (pas seulement son créateur) et sur une idée, avec la personne qui l'a proposée visible
 - [x] (fait le 17/12, essayé écran + droits) Personnes sur un projet : depuis la fiche d'un projet, ajouter un contact ou une personne de l'annuaire (professionnel ou particulier), pas seulement une mairie ou un établissement
 - [x] Modifier sur place (demande du 17/12) : bouton « Modifier » sur la fiche d'un projet (même panneau que la liste, membres de l'équipe compris), essayé sur ordinateur et mobile avec un projet fictif
-- [ ] Modifier sur place : vérifier le même besoin sur la fiche d'une tâche
+- [x] Modifier sur place : fiche d'une tâche vérifiée (voir ligne du 17/12, 13:35)
 - [x] (fait le 17/12, essayé écran + droits 11/11 ; clôture de compte par le Bureau non rejouée) Annuaire : le Bureau ne modifie plus les informations personnelles d'un adhérent (pro, particulier, Bureau) ; il garde le niveau d'implication, le type d'adhésion, la date d'adhésion et la clôture du compte ; pour le reste, une « demande de modification » envoyée à la personne
 - [x] (fait le 17/12, essayé) Partenaires & avantages : pouvoir modifier la fiche d'un partenaire existant depuis la page
 - [x] (fait le 17/12, essayé écran + droits 6/6) Chiens : le registre du Bureau affiche le professionnel référent ; le Bureau peut le désigner ou le retirer (propriétaire prévenu, action tracée) ; les choix privés restent ceux du propriétaire
+- [x] (fait le 17/12, essayé) Tâche : un lien vers une tâche ouvre sa fiche en modification (/tasks?tache=…) ; la liste et la fiche projet avaient déjà « Modifier »
+- [x] (fait le 17/12, essayé) Ressources : Actualités avant Formulaires
+- [x] (fait le 17/12, essayé) « Notre façon de travailler » : textes modifiables par le Bureau
+- [x] (fait le 17/12, essayé ; verrou des liens pour une équipe de projet non rejoué par l'API) Communication : placée dans « Projets & entraide » après Tâches ; reliée à tâche/projet/activité/événement/formation/animation ; responsable choisi dans l'annuaire, à la création et en modification
+- [x] (fait le 17/12, essayé) Console du Bureau : encadré « Raccourcis » retiré
+- [x] (fait le 17/12, essayé écran + API : approuvé → à payer, payé → payé, refusé → annulé) Remboursements & notes de frais : écriture automatique dans le grand livre
+- [x] (fait le 17/12 ; actualités et titre de page essayés, guides déjà modifiables d'après le code, non rejoués) Ressources : le Bureau modifie les actualités publiées, les guides et les titres/sous-titres des pages
+- [ ] (attend le Bureau) Alertes « adhésion à valider » orphelines laissées par d'anciens comptes d'essai : supprimer ou laisser

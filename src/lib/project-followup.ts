@@ -69,3 +69,25 @@ export function milestoneSummary<T extends Milestone>(list: T[]): { done: number
   const sorted = sortMilestones(list);
   return { done: list.filter((m) => m.done_at).length, total: list.length, next: sorted.find((m) => !m.done_at) ?? null };
 }
+
+/** Fiches auxquelles le Bureau peut relier une communication, en plus du projet et de la tâche. */
+export const COMM_LINKS = [
+  ["activity_id", "Activité"],
+  ["event_id", "Événement"],
+  ["formation_id", "Formation"],
+  ["contest_id", "Animation"],
+] as const;
+
+type CommLinks = { activity_id: string | null; event_id: string | null; formation_id: string | null; contest_id: string | null };
+type CommLinkTitles = { activities: Map<string, string>; events: Map<string, string>; formations: Map<string, string>; contests: Map<string, string> };
+
+/** Libellés des fiches reliées à une communication ; une fiche qui n'est plus lisible n'est pas nommée. */
+export function communicationLinkLabels(c: CommLinks, titles: CommLinkTitles): string[] {
+  const pairs: [string, string | null, Map<string, string>][] = [
+    ["Activité", c.activity_id, titles.activities],
+    ["Événement", c.event_id, titles.events],
+    ["Formation", c.formation_id, titles.formations],
+    ["Animation", c.contest_id, titles.contests],
+  ];
+  return pairs.flatMap(([label, id, map]) => (id && map.get(id) ? [`${label} : ${map.get(id)}`] : []));
+}

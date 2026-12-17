@@ -206,7 +206,7 @@ export function EntityLinks({ kind, id, compact = false }: { kind: LinkKind; id:
                 <li key={t.id} className="min-w-0">
                   {t.project_id
                     ? <Link to="/projects/$projectId" params={{ projectId: t.project_id }} search={{ tache: t.id }} className="underline">{t.title}</Link>
-                    : <Link to="/tasks" className="underline">{t.title}</Link>}
+                    : <Link to="/tasks" search={{ tache: t.id }} className="underline">{t.title}</Link>}
                 </li>
               ))}
             </ul>

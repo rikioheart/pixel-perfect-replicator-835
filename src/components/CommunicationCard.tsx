@@ -17,6 +17,7 @@ export function CommunicationCard({
   ownerName,
   taskTitle,
   projectTitle,
+  linkLabels = [],
   onEdit,
   onChanged,
 }: {
@@ -24,6 +25,8 @@ export function CommunicationCard({
   ownerName?: string | undefined;
   taskTitle?: string | undefined;
   projectTitle?: string | undefined;
+  /** Activité, événement, formation ou animation reliés (libellés prêts à afficher). */
+  linkLabels?: string[];
   onEdit: (c: Communication) => void;
   onChanged: () => void;
 }) {
@@ -64,7 +67,7 @@ export function CommunicationCard({
       <p className="font-medium">{c.title}</p>
       {c.body ? <p className="line-clamp-3 whitespace-pre-line text-muted-foreground">{c.body}</p> : null}
       <p className="text-xs text-muted-foreground">
-        {[projectTitle ? `Projet : ${projectTitle}` : null, taskTitle ? `Tâche : ${taskTitle}` : null, `Responsable : ${ownerName ?? "à définir"}`]
+        {[projectTitle ? `Projet : ${projectTitle}` : null, taskTitle ? `Tâche : ${taskTitle}` : null, ...linkLabels, `Responsable : ${ownerName ?? "à définir"}`]
           .filter(Boolean)
           .join(" · ")}
       </p>

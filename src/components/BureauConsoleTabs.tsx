@@ -6,7 +6,6 @@ const TABS = [
   { to: "/admin/validation", label: "Validations" },
   { to: "/finance", label: "Remboursements & Notes de frais" },
   { to: "/admin/suivi-financier", label: "Comptabilité & Grand livre" },
-  { to: "/admin/communication", label: "Communication" },
 ] as const;
 
 /** Une seule console Bureau : /admin est l'entrée canonique, les écrans spécialisés sont des onglets. */

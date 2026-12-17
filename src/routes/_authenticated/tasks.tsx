@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { AppShell } from "@/components/AppShell";
@@ -39,8 +40,10 @@ export const Route = createFileRoute("/_authenticated/tasks")({
       },
     ],
   }),
-  validateSearch: (search: Record<string, unknown>): { projectId?: string } =>
-    typeof search["projectId"] === "string" && search["projectId"] ? { projectId: search["projectId"] as string } : {},
+  validateSearch: (search: Record<string, unknown>): { projectId?: string; tache?: string } => ({
+    ...(typeof search["projectId"] === "string" && search["projectId"] ? { projectId: search["projectId"] } : {}),
+    ...(typeof search["tache"] === "string" && search["tache"] ? { tache: search["tache"] } : {}),
+  }),
   component: TasksPage,
 });
 
@@ -48,7 +51,7 @@ function TasksPage() {
   const { user, isBureau } = useAuth();
   const queryClient = useQueryClient();
   const coordinated = useCoordinatedProjects(user?.id);
-  const { projectId } = Route.useSearch();
+  const { projectId, tache } = Route.useSearch();
   const navigate = Route.useNavigate();
   const [scope, setScope] = useState<"MINE" | "ALL">(projectId ? "ALL" : "MINE");
   const { data: projectList = [] } = useQuery({
@@ -74,6 +77,26 @@ function TasksPage() {
       return ((await query).data ?? []) as TaskRow[];
     },
   });
+
+  // Lien direct vers une tâche (?tache=…) : sa fiche s'ouvre en modification, avec les droits de la personne.
+  const { data: linkedTask } = useQuery({
+    queryKey: ["task-direct", tache],
+    enabled: Boolean(tache) && Boolean(user?.id),
+    queryFn: async () => {
+      const { data, error } = await supabase.from("tasks").select("id, title, description, status, priority, deadline, assigned_user_id, created_by, project_id, guide_id").eq("id", tache ?? "").maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+  useEffect(() => {
+    if (!tache || linkedTask === undefined) return;
+    if (linkedTask) { setEditingTask(linkedTask); setPanelOpen(true); }
+    else toast.error("Cette tâche n'est pas visible ou n'existe plus.");
+  }, [tache, linkedTask]);
+  const closePanel = (open: boolean) => {
+    setPanelOpen(open);
+    if (!open && tache) void navigate({ to: ".", search: (prev) => ({ ...(prev.projectId ? { projectId: prev.projectId } : {}) }), replace: true });
+  };
 
   const filtered = (tasks ?? []).filter((task) => status === "ALL" || task.status === status);
   const validatorFor = (task: TaskRow | TaskPanelValue | null) =>
@@ -188,7 +211,7 @@ function TasksPage() {
 
       <TaskPanel
         open={panelOpen}
-        onOpenChange={setPanelOpen}
+        onOpenChange={closePanel}
         task={editingTask}
         defaultProjectId={projectId ?? null}
         canValidate={validatorFor(editingTask)}

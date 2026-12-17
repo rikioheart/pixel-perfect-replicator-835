@@ -74,6 +74,8 @@ import { isNavItemVisible } from "@/lib/nav-rules";
 import { FloatingHelpButton } from "@/components/FloatingHelpButton";
 import { useApplyPreferences, useUserPreferences, usesCompactNavigation } from "@/lib/user-preferences";
 import { OfflineStatus } from "@/components/OfflineStatus";
+import { PageHeadingEditor } from "@/components/PageHeadingEditor";
+import { headingCode, isEditableHeadingPath, resolveHeading, usePageHeadings } from "@/lib/page-headings";
 import logoAsset from "@/assets/logo-lvdc.png.asset.json";
 import logoMark from "@/assets/logo-lvdc-mark.png.asset.json";
 
@@ -95,7 +97,7 @@ type NavItem = {
 
 type NavGroup = { title: string; icon: typeof LayoutDashboard; items: NavItem[] };
 
-const CONSOLE_PATHS = new Set(["/admin", "/admin/gouvernance", "/admin/validation", "/finance", "/admin/suivi-financier", "/admin/communication"]);
+const CONSOLE_PATHS = new Set(["/admin", "/admin/gouvernance", "/admin/validation", "/finance", "/admin/suivi-financier"]);
 
 /** Familles lisibles (Réseau, Ressources, Paramètres = regroupements de routes existantes) ; les permissions restent appliquées par la base. */
 const NAV_GROUPS: NavGroup[] = [
@@ -130,6 +132,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: "/projects", label: "Projets", icon: FolderKanban, audience: "all" },
       { to: "/tasks", label: "Tâches", icon: ListChecks, audience: "all" },
+      { to: "/admin/communication", label: "Communication", icon: Megaphone, audience: "bureau" },
       { to: "/proposals", label: "Idées", icon: Lightbulb, audience: "all" },
       { to: "/help-requests", label: "Entraide", icon: HandHeart, audience: "all" },
       { to: "/blog", label: "Journal", icon: Newspaper, audience: "all" },
@@ -147,9 +150,9 @@ const NAV_GROUPS: NavGroup[] = [
     title: "Ressources",
     icon: LifeBuoy,
     items: [
-      { to: "/forms", label: "Formulaires", icon: ClipboardList, audience: "all" },
-      { to: "/documents", label: "Documents", icon: FileText, audience: "all", hideForParticulier: true },
       { to: "/avancees", label: "Actualités", icon: Sparkles, audience: "all" },
+      { to: "/documents", label: "Documents", icon: FileText, audience: "all", hideForParticulier: true },
+      { to: "/forms", label: "Formulaires", icon: ClipboardList, audience: "all" },
       { to: "/inventory", label: "Inventaire", icon: Package, audience: "all" },
       { to: "/help", label: "Guides", icon: LifeBuoy, audience: "all" },
       { to: "/charter", label: "Notre façon de travailler", icon: HeartHandshake, audience: "all" },
@@ -173,7 +176,6 @@ const NAV_GROUPS: NavGroup[] = [
       { to: "/admin/validation", label: "Validations", icon: ShieldCheck, audience: "bureau" },
       { to: "/finance", label: "Remboursements & Notes de frais", icon: ReceiptText, audience: "bureau" },
       { to: "/admin/suivi-financier", label: "Comptabilité & Grand livre", icon: Euro, audience: "bureau" },
-      { to: "/admin/communication", label: "Communication", icon: Megaphone, audience: "bureau" },
       { to: "/admin/contributions", label: "Propositions d'aide", icon: HandHeart, audience: "bureau" },
       { to: "/admin/pros", label: "Fiches pros", icon: Briefcase, audience: "bureau" },
       { to: "/admin/chiens", label: "Foyers & chiens", icon: Heart, audience: "bureau" },
@@ -230,6 +232,10 @@ export function AppShell({
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
+  // Pages de Ressources : titre et sous-titre réécrits par le Bureau, sinon ceux de la page.
+  const headingEditable = isEditableHeadingPath(pathname);
+  const { data: headings } = usePageHeadings(headingEditable);
+  const heading = headingEditable ? resolveHeading(headings?.get(headingCode(pathname)), { title, subtitle }) : { title, subtitle: subtitle ?? "" };
   const viewer = { isBureau, isPro };
   const externalLinks = useExternalLinks();
   const visible = NAV_GROUPS.flatMap((group) => group.items).filter((item) => isNavItemVisible(item, viewer));
@@ -381,8 +387,11 @@ export function AppShell({
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border bg-card px-6 py-5">
           <div className="min-w-0">
-            <h1 className="text-2xl">{title}</h1>
-            {subtitle ? <p className="text-sm text-muted-foreground">{subtitle}</p> : null}
+            <div className="flex min-w-0 items-center gap-1">
+              <h1 className="min-w-0 text-2xl">{heading.title}</h1>
+              {headingEditable && isBureau ? <PageHeadingEditor path={pathname} current={heading} /> : null}
+            </div>
+            {heading.subtitle ? <p className="text-sm text-muted-foreground">{heading.subtitle}</p> : null}
           </div>
           <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
             {actions}

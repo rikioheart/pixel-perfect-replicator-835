@@ -589,10 +589,14 @@ export type Database = {
       }
       bureau_communications: {
         Row: {
+          activity_id: string | null
           body: string | null
           channel: string
+          contest_id: string | null
           created_at: string
           created_by: string | null
+          event_id: string | null
+          formation_id: string | null
           id: string
           internal_notes: string | null
           owner_id: string | null
@@ -610,10 +614,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          activity_id?: string | null
           body?: string | null
           channel?: string
+          contest_id?: string | null
           created_at?: string
           created_by?: string | null
+          event_id?: string | null
+          formation_id?: string | null
           id?: string
           internal_notes?: string | null
           owner_id?: string | null
@@ -630,10 +638,14 @@ export type Database = {
           visuals_url?: string | null
         }
         Update: {
+          activity_id?: string | null
           body?: string | null
           channel?: string
+          contest_id?: string | null
           created_at?: string
           created_by?: string | null
+          event_id?: string | null
+          formation_id?: string | null
           id?: string
           internal_notes?: string | null
           owner_id?: string | null
@@ -650,6 +662,34 @@ export type Database = {
           visuals_url?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "bureau_communications_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: false
+            referencedRelation: "activities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bureau_communications_contest_id_fkey"
+            columns: ["contest_id"]
+            isOneToOne: false
+            referencedRelation: "contests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bureau_communications_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bureau_communications_formation_id_fkey"
+            columns: ["formation_id"]
+            isOneToOne: false
+            referencedRelation: "formations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "bureau_communications_project_id_fkey"
             columns: ["project_id"]

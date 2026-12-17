@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
-import { CalendarClock, CalendarRange, ChevronRight, Compass, Euro, FolderKanban, ShieldCheck, Users } from "lucide-react";
+import { CalendarClock, CalendarRange, Euro, FolderKanban, ShieldCheck, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { AppShell } from "@/components/AppShell";
@@ -110,15 +110,6 @@ function AdminConsole() {
     { key: "help", label: "Besoins d'aide signalés", count: n(s?.tasks.needsHelp), to: "/help-requests" },
   ];
 
-  const shortcuts = [
-    { label: "Besoins de décision", to: "/admin/gouvernance" },
-    { label: "Inventaire", to: "/inventory" },
-    { label: "Annuaire", to: "/directory" },
-    { label: "Rôles & habilitations", to: "/admin/roles" },
-    { label: "Historique", to: "/admin/audit" },
-    { label: "Paramètres", to: "/admin/settings" },
-  ];
-
   const unavailable = <p className="text-sm text-destructive">Indisponible pour le moment.</p>;
   const pendingLoad = <InlineLoading />;
 
@@ -209,19 +200,6 @@ function AdminConsole() {
           {upcoming.map((u) => <Row key={u.id} main={u.title} sub={`${u.kind} · ${u.date ? formatDate(u.date) : "date à définir"}`} to={u.to} />)}
         </Block>
 
-        <Card className="min-w-0">
-          <CardHeader className="pb-2">
-            <CardTitle className="flex items-center gap-2 text-base"><Compass className="size-4 text-primary" aria-hidden />Raccourcis</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-2 text-sm sm:grid-cols-2">
-            {shortcuts.map((sc) => (
-              <Link key={sc.to} to={sc.to} className="flex min-h-11 items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                <span className="truncate">{sc.label}</span>
-                <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-              </Link>
-            ))}
-          </CardContent>
-        </Card>
       </div>
 
       <AgReminder />

@@ -10,7 +10,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { explainDbError } from "@/lib/task-lifecycle";
 import { isSafeExternalFormUrl } from "@/lib/form-links";
-import { COMM_AUDIENCES, COMM_CHANNELS, COMM_STATUSES } from "@/lib/project-followup";
+import { COMM_AUDIENCES, COMM_CHANNELS, COMM_LINKS, COMM_STATUSES } from "@/lib/project-followup";
+import { MemberPicker } from "@/components/MemberPicker";
 
 export type Communication = {
   id: string;
@@ -23,6 +24,10 @@ export type Communication = {
   project_id: string | null;
   task_id: string | null;
   owner_id: string | null;
+  activity_id: string | null;
+  event_id: string | null;
+  formation_id: string | null;
+  contest_id: string | null;
   visuals_url: string | null;
   internal_notes: string | null;
   created_by: string | null;
@@ -31,11 +36,11 @@ export type Communication = {
 };
 
 export const COMMUNICATION_COLUMNS =
-  "id,title,body,status,channel,target_audience,target_date,project_id,task_id,owner_id,visuals_url,internal_notes,created_by,validated_at,published_update_id";
+  "id,title,body,status,channel,target_audience,target_date,project_id,task_id,owner_id,activity_id,event_id,formation_id,contest_id,visuals_url,internal_notes,created_by,validated_at,published_update_id";
 
 type Person = { id: string; name: string };
 const selectCls = "h-10 w-full rounded-md border border-input bg-background px-2 text-sm";
-const EMPTY = { title: "", body: "", status: "DRAFT", channel: "SOCIAL_POST", target_audience: "ALL_MEMBERS", target_date: "", project_id: "", task_id: "", owner_id: "", visuals_url: "", internal_notes: "" };
+const EMPTY = { title: "", body: "", status: "DRAFT", channel: "SOCIAL_POST", target_audience: "ALL_MEMBERS", target_date: "", project_id: "", task_id: "", owner_id: "", activity_id: "", event_id: "", formation_id: "", contest_id: "", visuals_url: "", internal_notes: "" };
 
 /** Personnes pouvant porter une communication : équipe du projet + Bureau (noms seulement). */
 export function useCommunicationPeople(projectId: string | null) {
@@ -93,6 +98,10 @@ export function CommunicationEditor({
             project_id: editing.project_id ?? "",
             task_id: editing.task_id ?? "",
             owner_id: editing.owner_id ?? "",
+            activity_id: editing.activity_id ?? "",
+            event_id: editing.event_id ?? "",
+            formation_id: editing.formation_id ?? "",
+            contest_id: editing.contest_id ?? "",
             visuals_url: editing.visuals_url ?? "",
             internal_notes: editing.internal_notes ?? "",
           }
@@ -101,7 +110,6 @@ export function CommunicationEditor({
   }, [open, editing, fixedProjectId, user?.id]);
 
   const projectId = fixedProjectId ?? (form.project_id || null);
-  const people = useCommunicationPeople(projectId);
   const { data: projects = [] } = useQuery({
     queryKey: ["projects-lite"],
     enabled: isBureau && !fixedProjectId,
@@ -109,8 +117,25 @@ export function CommunicationEditor({
   });
   const { data: tasks = [] } = useQuery({
     queryKey: ["communication-tasks", projectId],
-    enabled: Boolean(projectId),
-    queryFn: async () => (await supabase.from("tasks").select("id,title").eq("project_id", projectId!).order("title")).data ?? [],
+    enabled: open,
+    // Avec un projet : ses tâches ; sans projet : les tâches hors projet (règle de la base).
+    queryFn: async () => {
+      const q = supabase.from("tasks").select("id,title").order("title").limit(200);
+      return (await (projectId ? q.eq("project_id", projectId) : q.is("project_id", null))).data ?? [];
+    },
+  });
+  const { data: linkOptions } = useQuery({
+    queryKey: ["communication-link-options"],
+    enabled: open && isBureau,
+    queryFn: async () => {
+      const [activities, events, formations, contests] = await Promise.all([
+        supabase.from("activities").select("id,title").order("date", { ascending: false }).limit(200),
+        supabase.from("events").select("id,title").order("start_date", { ascending: false }).limit(200),
+        supabase.from("formations").select("id,title").order("date", { ascending: false }).limit(200),
+        supabase.from("contests").select("id,title").order("start_date", { ascending: false }).limit(200),
+      ]);
+      return { activity_id: activities.data ?? [], event_id: events.data ?? [], formation_id: formations.data ?? [], contest_id: contests.data ?? [] };
+    },
   });
 
   const statuses = isBureau ? COMM_STATUSES : COMM_STATUSES.filter(([k]) => k === "DRAFT" || k === "IN_REVIEW");
@@ -130,8 +155,10 @@ export function CommunicationEditor({
       target_audience: form.target_audience,
       target_date: form.target_date || null,
       project_id: projectId,
-      task_id: projectId ? form.task_id || null : null,
+      task_id: form.task_id || null,
       owner_id: form.owner_id || null,
+      // Liens réservés au Bureau (la base ignore ceux d'une équipe de projet).
+      ...(isBureau ? { activity_id: form.activity_id || null, event_id: form.event_id || null, formation_id: form.formation_id || null, contest_id: form.contest_id || null } : {}),
       visuals_url: visuals || null,
       internal_notes: form.internal_notes.trim() || null,
     };
@@ -164,13 +191,6 @@ export function CommunicationEditor({
             </select>
           </div>
           <div>
-            <Label htmlFor="cm-o">Responsable</Label>
-            <select id="cm-o" className={selectCls} value={form.owner_id} onChange={(e) => setForm({ ...form, owner_id: e.target.value })}>
-              <option value="">À définir</option>
-              {(people.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-          </div>
-          <div>
             <Label htmlFor="cm-s">Étape</Label>
             <select id="cm-s" className={selectCls} value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
               {statuses.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
@@ -179,6 +199,7 @@ export function CommunicationEditor({
           <div><Label htmlFor="cm-d">Date prévue (facultatif)</Label><Input id="cm-d" type="date" value={form.target_date} onChange={(e) => setForm({ ...form, target_date: e.target.value })} /></div>
           <div><Label htmlFor="cm-v">Lien des visuels (facultatif)</Label><Input id="cm-v" type="url" inputMode="url" placeholder="https://canva.com/… ou Drive" value={form.visuals_url} onChange={(e) => setForm({ ...form, visuals_url: e.target.value })} /></div>
         </div>
+        <MemberPicker label="Responsable (annuaire)" selected={form.owner_id ? [form.owner_id] : []} onChange={(ids) => setForm({ ...form, owner_id: ids[0] ?? "" })} single />
         {!fixedProjectId && isBureau ? (
           <div>
             <Label htmlFor="cm-p">Projet (facultatif)</Label>
@@ -188,7 +209,7 @@ export function CommunicationEditor({
             </select>
           </div>
         ) : null}
-        {projectId ? (
+        {projectId || isBureau ? (
           <div>
             <Label htmlFor="cm-k">Tâche associée (facultatif)</Label>
             <select id="cm-k" className={selectCls} value={form.task_id} onChange={(e) => setForm({ ...form, task_id: e.target.value })}>
@@ -196,6 +217,22 @@ export function CommunicationEditor({
               {tasks.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
             </select>
           </div>
+        ) : null}
+        {isBureau ? (
+          <fieldset className="space-y-3 rounded-md border border-border p-3">
+            <legend className="px-1 text-sm font-medium">Relier à (facultatif)</legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {COMM_LINKS.map(([key, lbl]) => (
+                <div key={key} className="min-w-0">
+                  <Label htmlFor={`cm-${key}`}>{lbl}</Label>
+                  <select id={`cm-${key}`} className={selectCls} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })}>
+                    <option value="">Aucun lien</option>
+                    {(linkOptions?.[key] ?? []).map((o) => <option key={o.id} value={o.id}>{o.title}</option>)}
+                  </select>
+                </div>
+              ))}
+            </div>
+          </fieldset>
         ) : null}
         <div><Label htmlFor="cm-n">Notes de travail</Label><Textarea id="cm-n" rows={3} value={form.internal_notes} onChange={(e) => setForm({ ...form, internal_notes: e.target.value })} /></div>
         <p className="text-xs text-muted-foreground">

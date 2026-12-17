@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { SidePanel } from "@/components/SidePanel";
-import { UpdatesWall } from "@/components/UpdatesWall";
+import { UpdatesWall, type WallUpdate } from "@/components/UpdatesWall";
 import { HelpWizard } from "@/components/HelpWizard";
 import { UPDATE_KINDS } from "@/lib/contributions";
 import { humanizeError } from "@/lib/user-messages";
@@ -37,16 +37,22 @@ function WallPage() {
   const [open, setOpen] = useState(false);
   const [help, setHelp] = useState(false);
   const [form, setForm] = useState({ kind: "PROJET", title: "", body: "", is_public: false });
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   const post = useMutation({
     mutationFn: async () => {
       if (form.title.trim().length < 3) throw new Error("Donnez un titre.");
-      const { error } = await supabase.from("association_updates").insert({
-        kind: form.kind, title: form.title.trim(), body: form.body.trim() || null, is_public: form.is_public, created_by: user!.id,
-      });
+      const content = { kind: form.kind, title: form.title.trim(), body: form.body.trim() || null, is_public: form.is_public };
+      if (editingId) {
+        const { data, error } = await supabase.from("association_updates").update(content).eq("id", editingId).select("id");
+        if (error) throw error;
+        if (!data?.length) throw new Error("Cette actualité n'a pas pu être modifiée.");
+        return;
+      }
+      const { error } = await supabase.from("association_updates").insert({ ...content, created_by: user!.id });
       if (error) throw error;
     },
-    onSuccess: () => { toast.success("Actualité publiée."); setOpen(false); setForm({ kind: "PROJET", title: "", body: "", is_public: false }); void qc.invalidateQueries({ queryKey: ["association-updates"] }); },
+    onSuccess: () => { toast.success(editingId ? "Actualité modifiée." : "Actualité publiée."); setOpen(false); setEditingId(null); setForm({ kind: "PROJET", title: "", body: "", is_public: false }); void qc.invalidateQueries({ queryKey: ["association-updates"] }); },
     onError: (e: Error) => toast.error(humanizeError(e)),
   });
 
@@ -54,11 +60,11 @@ function WallPage() {
     <AppShell title="Actualités" subtitle="Ce que nous construisons ensemble, sans compétition"
       actions={<>
         <Button size="sm" variant="outline" className="gap-2" onClick={() => setHelp(true)}><HandHeart className="size-4" aria-hidden /> Je veux aider</Button>
-        {canPost ? <Button size="sm" className="gap-2" onClick={() => setOpen(true)}><Plus className="size-4" aria-hidden /> Partager une actualité</Button> : null}
+        {canPost ? <Button size="sm" className="gap-2" onClick={() => { setEditingId(null); setForm({ kind: "PROJET", title: "", body: "", is_public: false }); setOpen(true); }}><Plus className="size-4" aria-hidden /> Partager une actualité</Button> : null}
       </>}>
-      <UpdatesWall limit={50} />
+      <UpdatesWall limit={50} {...(isBureau ? { onEdit: (r: WallUpdate) => { setEditingId(r.id); setForm({ kind: r.kind, title: r.title, body: r.body ?? "", is_public: r.is_public }); setOpen(true); } } : {})} />
       <HelpWizard open={help} onOpenChange={setHelp} />
-      <SidePanel open={open} onOpenChange={setOpen} title="Partager une actualité">
+      <SidePanel open={open} onOpenChange={setOpen} title={editingId ? "Modifier l'actualité" : "Partager une actualité"}>
         <div className="space-y-3">
           <div>
             <Label htmlFor="up-k">Type</Label>
@@ -71,7 +77,7 @@ function WallPage() {
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={form.is_public} onChange={(e) => setForm({ ...form, is_public: e.target.checked })} /> Visible aussi sur la page publique de l'association
           </label>
-          <Button onClick={() => post.mutate()} disabled={post.isPending}>Publier</Button>
+          <Button onClick={() => post.mutate()} disabled={post.isPending}>{editingId ? "Enregistrer" : "Publier"}</Button>
         </div>
       </SidePanel>
     </AppShell>

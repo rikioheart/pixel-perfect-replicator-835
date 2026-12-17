@@ -96,7 +96,7 @@ function FinancePage() {
           </div>
         ))}
       </div>
-      <p className="mt-2 text-xs text-muted-foreground">Les membres déposent leurs notes de frais depuis « Paiements ». Une fois payée, inscrivez la dépense au grand livre (catégorie « Notes de frais remboursées ») pour qu'elle figure au bilan.</p>
+      <p className="mt-2 text-xs text-muted-foreground">Les membres déposent leurs notes de frais depuis « Paiements ». Dès qu'une demande est approuvée, sa ligne est créée automatiquement dans le grand livre (« Notes de frais remboursées », à payer) ; elle passe à « payé » quand vous marquez la demande payée. Rien à ressaisir.</p>
 
       <Card className="mt-4">
         <CardHeader className="pb-2">

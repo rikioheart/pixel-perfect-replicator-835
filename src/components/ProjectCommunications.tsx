@@ -10,6 +10,7 @@ import {
   useCommunicationPeople,
   type Communication,
 } from "@/components/CommunicationEditor";
+import { useMemberOptions } from "@/components/MemberPicker";
 
 /** Communications du projet : visibles par le Bureau et l'équipe du projet (RLS can_work_on_communication). */
 export function ProjectCommunications({ projectId }: { projectId: string }) {
@@ -34,7 +35,9 @@ export function ProjectCommunications({ projectId }: { projectId: string }) {
     void qc.invalidateQueries({ queryKey: ["bureau-communications"] });
     void qc.invalidateQueries({ queryKey: ["association-updates"] });
   };
-  const nameOf = (id: string | null) => (people.data ?? []).find((p) => p.id === id)?.name;
+  const { data: members = [] } = useMemberOptions();
+  // Le responsable peut venir de l'annuaire : équipe et Bureau d'abord, annuaire ensuite.
+  const nameOf = (id: string | null) => (people.data ?? []).find((p) => p.id === id)?.name ?? members.find((m) => m.id === id)?.name;
 
   return (
     <section className="panel space-y-3 p-5" aria-labelledby="project-comms-title">
