@@ -736,6 +736,13 @@
       "when": 1797512326655,
       "tag": "0104_bureau_cannot_edit_personal_info",
       "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1797512709655,
+      "tag": "0105_bureau_dog_referent",
+      "breakpoints": true
     }
   ]
 }

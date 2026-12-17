@@ -5250,6 +5250,10 @@ export type Database = {
         Args: { _code: string; _user_id: string }
         Returns: boolean
       }
+      bureau_set_dog_referent: {
+        Args: { _dog_id: string; _on: boolean; _professional_id: string }
+        Returns: undefined
+      }
       bureau_statistics: { Args: { _from: string; _to: string }; Returns: Json }
       calendar_feed_items: {
         Args: { _token: string }

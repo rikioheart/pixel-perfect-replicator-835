@@ -1,7 +1,10 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { Dog } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Dog, X } from "lucide-react";
+import { toast } from "sonner";
+import { useProOptions } from "@/lib/pro-card";
+import { humanizeError, couldNot } from "@/lib/user-messages";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useMyHouseholds } from "@/lib/households";
@@ -11,7 +14,8 @@ import { EmptyState } from "@/components/EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { InlineLoading } from "@/components/LoadingState";
 
-type Row = { id: string; name: string; breed: string | null; context: string | null; source: DogSource; archived: boolean };
+type Referent = { id: string; name: string };
+type Row = { id: string; name: string; breed: string | null; context: string | null; source: DogSource; archived: boolean; referents?: Referent[] };
 
 const LINK: Record<DogSource, "/foyer" | "/espace-pro/chiens" | "/admin/chiens"> = {
   household: "/foyer",
@@ -45,7 +49,7 @@ export function DirectoryDogs({ search }: { search: string }) {
     queryFn: async () => {
       const { data, error } = await supabase.rpc("bureau_dogs");
       if (error) throw error;
-      return (data ?? []) as { id: string; name: string; breed: string | null; household: string | null; owner: string | null; archived_at: string | null }[];
+      return (data ?? []) as { id: string; name: string; breed: string | null; household: string | null; owner: string | null; archived_at: string | null; referents?: Referent[] }[];
     },
   });
 
@@ -76,6 +80,7 @@ export function DirectoryDogs({ search }: { search: string }) {
         context: [d.household, d.owner].filter(Boolean).join(" · ") || null,
         source: "bureau",
         archived: Boolean(d.archived_at),
+        referents: d.referents ?? [],
       });
     return out;
   }, [households.data, pro.data, bureau.data]);
@@ -128,6 +133,7 @@ export function DirectoryDogs({ search }: { search: string }) {
               </div>
               {d.breed ? <p className="mt-1 text-xs text-muted-foreground">{d.breed}</p> : null}
               {d.context ? <p className="mt-1 text-xs text-muted-foreground">{d.context}</p> : null}
+              {d.source === "bureau" ? <BureauReferents dogId={d.id} dogName={d.name} referents={d.referents ?? []} /> : null}
               {d.archived ? <Badge variant="secondary" className="mt-2">Archivé</Badge> : null}
               <Link to={LINK[d.source]} className="mt-3 inline-block text-xs font-medium text-primary hover:underline">
                 Ouvrir la fiche
@@ -137,5 +143,62 @@ export function DirectoryDogs({ search }: { search: string }) {
         </div>
       )}
     </section>
+  );
+}
+
+/** Professionnels référents d'un chien, vus du Bureau : nom affiché, désignation et retrait via bureau_set_dog_referent (propriétaire prévenu, action tracée). */
+function BureauReferents({ dogId, dogName, referents }: { dogId: string; dogName: string; referents: Referent[] }) {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [pick, setPick] = useState("");
+  const { data: pros = [] } = useProOptions();
+  const free = pros.filter((p) => p.id !== user?.id && !referents.some((r) => r.id === p.id));
+  const change = useMutation({
+    mutationFn: async ({ proId, on }: { proId: string; on: boolean }) => {
+      const { error } = await supabase.rpc("bureau_set_dog_referent", { _dog_id: dogId, _professional_id: proId, _on: on });
+      if (error) throw error;
+      return on;
+    },
+    onSuccess: (on) => {
+      setPick(""); setOpen(false);
+      toast.success(on ? "Référent désigné : le propriétaire est prévenu." : "Référent retiré : le propriétaire est prévenu.");
+      void qc.invalidateQueries({ queryKey: ["directory-bureau-dogs"] });
+    },
+    onError: (e) => toast.error(humanizeError(e, couldNot("enregistrer ce référent"))),
+  });
+  return (
+    <div className="mt-2 space-y-2 text-xs">
+      <p className="text-muted-foreground">Référent professionnel : {referents.length ? null : "aucun"}</p>
+      {referents.length ? (
+        <ul className="flex flex-wrap gap-1">
+          {referents.map((r) => (
+            <li key={r.id} className="inline-flex max-w-full items-center gap-1 rounded-full border border-border px-2 py-0.5">
+              <span className="min-w-0 break-words">{r.name}</span>
+              <button type="button" aria-label={`Retirer ${r.name} des référents de ${dogName}`} disabled={change.isPending}
+                onClick={() => change.mutate({ proId: r.id, on: false })} className="shrink-0 rounded hover:bg-accent">
+                <X className="size-3" aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {open ? (
+        <div className="grid gap-2">
+          <select aria-label={`Professionnel référent de ${dogName}`} value={pick} onChange={(e) => setPick(e.target.value)}
+            className="min-h-9 w-full min-w-0 rounded-md border border-input bg-background px-2 text-xs">
+            <option value="">Choisir un professionnel…</option>
+            {free.map((p) => <option key={p.id} value={p.id}>{p.name}{p.sector ? ` — ${p.sector}` : ""}</option>)}
+          </select>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={!pick || change.isPending} onClick={() => change.mutate({ proId: pick, on: true })}
+              className="rounded-md border border-border px-3 py-1.5 font-medium hover:bg-muted disabled:opacity-50">Désigner</button>
+            <button type="button" onClick={() => setOpen(false)} className="rounded-md px-3 py-1.5 text-muted-foreground hover:bg-muted">Annuler</button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" onClick={() => setOpen(true)} className="font-medium text-primary hover:underline">Désigner un référent professionnel</button>
+      )}
+    </div>
   );
 }

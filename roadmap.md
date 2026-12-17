@@ -24,4 +24,4 @@
 - [ ] Modifier sur place : vérifier le même besoin sur la fiche d'une tâche
 - [x] (fait le 17/12, essayé écran + droits 11/11 ; clôture de compte par le Bureau non rejouée) Annuaire : le Bureau ne modifie plus les informations personnelles d'un adhérent (pro, particulier, Bureau) ; il garde le niveau d'implication, le type d'adhésion, la date d'adhésion et la clôture du compte ; pour le reste, une « demande de modification » envoyée à la personne
 - [x] (fait le 17/12, essayé) Partenaires & avantages : pouvoir modifier la fiche d'un partenaire existant depuis la page
-- [ ] (attend une précision du Bureau : le propriétaire peut déjà désigner un pro référent dans la fiche du chien) Chiens : pouvoir indiquer un professionnel comme référent du chien, en plus de son humain ; les choix privés restent ceux du propriétaire
+- [x] (fait le 17/12, essayé écran + droits 6/6) Chiens : le registre du Bureau affiche le professionnel référent ; le Bureau peut le désigner ou le retirer (propriétaire prévenu, action tracée) ; les choix privés restent ceux du propriétaire
