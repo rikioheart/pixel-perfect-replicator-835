@@ -715,6 +715,13 @@
       "when": 1797097802208,
       "tag": "0101_selected_security_rex_ag_share_stamps",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1797511541573,
+      "tag": "0102_notifications_recipient_only",
+      "breakpoints": true
     }
   ]
 }

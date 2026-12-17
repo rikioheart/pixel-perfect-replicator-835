@@ -1,0 +1,3 @@
+ALTER POLICY notif_select_own ON public.in_app_notifications USING (recipient_id = (select auth.uid()));
+ALTER POLICY notif_delete_own ON public.in_app_notifications USING (recipient_id = (select auth.uid()));
+COMMENT ON TABLE public.in_app_notifications IS 'Alertes personnelles : lecture, mise à jour et suppression par le seul destinataire (décision du Bureau du 17/12/2026, minimisation RGPD). Le Bureau peut seulement en envoyer.';

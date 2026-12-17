@@ -97,3 +97,11 @@ Non vérifié : localisation et engagements contractuels des sous-traitants (hé
 1. Le Bureau fournit ou valide les textes : mentions légales, politique de confidentialité, CGU (J1–J3).
 2. Le Bureau tranche J4, J5, J7, J8 ; les corrections techniques suivent (règles d'accès, purge, mentions).
 3. Essai avec un lecteur d'écran et audit des dialogues avec des données fictives.
+
+
+## Suites du 17 décembre 2026 (décisions du Bureau)
+
+- **J4 — corrigé.** Décision : « limiter au destinataire ». Les alertes personnelles ne sont plus lisibles ni supprimables que par leur destinataire (migration 0102) ; le Bureau peut toujours en envoyer. Contrôle par l'API réelle avec un compte fictif temporaire au rôle Bureau : 5/5 (`scripts/rls/notifications-recipient-only.py`). Compte et alerte fictifs supprimés, trace `recette.notifications-recipient.cleanup`.
+- **J1, J2, J3 — projets rédigés, non publiés.** Décision : « préparer des projets de textes ». Trois projets distincts (mentions légales, politique de confidentialité, CGU) dans `.lovable/legal/` et dans les Fichiers (Word). Ils ne valent pas avis juridique ; les passages [À COMPLÉTER]/[À DÉCIDER] attendent le Bureau (siège, RNA, responsable de publication, hébergeur, bases légales, durées, âge minimum, données des enfants, mesure de fréquentation, transferts hors UE non vérifiés). Aucune page ni lien ajouté à la plateforme.
+- **Constat ajouté.** La mesure de fréquentation de l'hébergeur et l'enregistrement des clics sont activés dans les réglages du projet (sans cookie, sans identification) ; le site n'étant pas publié, rien n'est encore collecté. Le projet de politique le décrit ; au Bureau de décider de le garder.
+- J5 à J10 : inchangés, en attente de décision.
