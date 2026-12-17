@@ -64,6 +64,34 @@ export function TaskPanel({
     guide_id: "",
   });
   const [assignees, setAssignees] = useState<string[]>([]);
+  // Liens vers une activité, un événement ou une formation : envoyés seulement s'ils ont été modifiés.
+  const [links, setLinks] = useState({ activity_id: "", event_id: "", formation_id: "" });
+  const [linksTouched, setLinksTouched] = useState(false);
+  const { data: linkOptions } = useQuery({
+    queryKey: ["task-link-options"],
+    enabled: open,
+    queryFn: async () => {
+      const [activities, events, formations] = await Promise.all([
+        supabase.from("activities").select("id,title").order("date", { ascending: false }).limit(200),
+        supabase.from("events").select("id,title").order("start_date", { ascending: false }).limit(200),
+        supabase.from("formations").select("id,title").order("date", { ascending: false }).limit(200),
+      ]);
+      return { activities: activities.data ?? [], events: events.data ?? [], formations: formations.data ?? [] };
+    },
+  });
+  const { data: currentLinks } = useQuery({
+    queryKey: ["task-links", task?.id],
+    enabled: open && Boolean(task?.id),
+    queryFn: async () => {
+      const { data, error } = await supabase.from("tasks").select("activity_id,event_id,formation_id").eq("id", task!.id!).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+  useEffect(() => {
+    if (!open || linksTouched) return;
+    setLinks({ activity_id: currentLinks?.activity_id ?? "", event_id: currentLinks?.event_id ?? "", formation_id: currentLinks?.formation_id ?? "" });
+  }, [open, currentLinks, linksTouched]);
 
   const { data: projects = [] } = useQuery({
     queryKey: ["projects-lite"],
@@ -74,6 +102,8 @@ export function TaskPanel({
   useEffect(() => {
     if (!open) return;
     setGuideTouched(false);
+    setLinksTouched(false);
+    if (!task?.id) setLinks({ activity_id: "", event_id: "", formation_id: "" });
     setForm({
       title: task?.title ?? "",
       description: task?.description ?? "",
@@ -102,6 +132,7 @@ export function TaskPanel({
         project_id: emptyToNull(form.project_id),
         ...(!editing || guideTouched ? { guide_id: emptyToNull(form.guide_id) } : {}),
         assigned_user_id: assignees[0] ?? null,
+        ...(linksTouched ? { activity_id: emptyToNull(links.activity_id), event_id: emptyToNull(links.event_id), formation_id: emptyToNull(links.formation_id) } : {}),
       };
 
       if (editing && task?.id) {
@@ -118,7 +149,7 @@ export function TaskPanel({
       }
 
       toast.success(editing ? "Tâche mise à jour." : "Tâche créée.");
-      for (const key of ["tasks", "project-tasks", "project", "projects-lite", "mindmap", "project-plan", "task-context"]) {
+      for (const key of ["tasks", "project-tasks", "project", "projects-lite", "mindmap", "project-plan", "task-context", "task-links", "entity-tasks"]) {
         void queryClient.invalidateQueries({ queryKey: [key] });
       }
       onSaved?.();
@@ -232,6 +263,27 @@ export function TaskPanel({
           onChange={(e) => setForm({ ...form, deadline: e.target.value })}
         />
       </div>
+      <fieldset className="space-y-2 rounded-md border border-border p-3">
+        <legend className="px-1 text-sm font-medium">Relier à</legend>
+        {([
+          ["activity_id", "Activité", "Aucune activité", linkOptions?.activities ?? []],
+          ["event_id", "Événement", "Aucun événement", linkOptions?.events ?? []],
+          ["formation_id", "Formation", "Aucune formation", linkOptions?.formations ?? []],
+        ] as const).map(([field, label, none, options]) => (
+          <div key={field} className="grid gap-1 sm:grid-cols-[7rem_minmax(0,1fr)] sm:items-center">
+            <Label htmlFor={`tk-${field}`}>{label}</Label>
+            <select
+              id={`tk-${field}`}
+              className="min-h-9 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm"
+              value={links[field]}
+              onChange={(e) => { setLinksTouched(true); setLinks({ ...links, [field]: e.target.value }); }}
+            >
+              <option value="">{none}</option>
+              {options.map((o) => <option key={o.id} value={o.id}>{o.title}</option>)}
+            </select>
+          </div>
+        ))}
+      </fieldset>
       <GuidePicker value={form.guide_id} onChange={guide_id => { setGuideTouched(true); setForm({ ...form, guide_id }); }} />
       <MemberPicker label="Membre affecté" selected={assignees} onChange={setAssignees} single />
     </SidePanel>

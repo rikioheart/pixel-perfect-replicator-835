@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ExternalLinks } from "@/components/ExternalLinks";
 import { PlaceInfo, WeatherHint } from "@/components/PlaceInfo";
 import { LinkedMairies } from "@/components/LinkedMairies";
+import { EntityLinks } from "@/components/EntityLinks";
 import { AddToAgenda } from "@/components/AddToAgenda";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -125,7 +126,6 @@ function ActivityDetail() {
                 ? <Link to="/professionnels/$slug" params={{ slug: people.pro.slug }} className="underline">{people.pro.display_name}</Link>
                 : people.pro.display_name}</p>
             ) : null}
-            {people?.ref ? <p>Référent associatif : {people.ref.display_name ?? people.ref.first_name}</p> : null}
           </div>
         </div>
         <aside className="panel h-fit space-y-3 p-5">
@@ -147,6 +147,7 @@ function ActivityDetail() {
           {canManage && a.status !== "CANCELLED" ? <CancelTargetDialog activityId={activityId} title={a.title} /> : null}
         </aside>
       </div>
+      <EntityLinks kind="activity" id={activityId} />
       {canManage ? (
         <div className="mt-6 grid gap-4 lg:grid-cols-2">
           <RegistrationsQueue activityId={activityId} hideWhenEmpty />

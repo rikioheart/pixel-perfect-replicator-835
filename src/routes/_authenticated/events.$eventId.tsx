@@ -5,6 +5,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ExternalLinks } from "@/components/ExternalLinks";
 import { PlaceInfo, WeatherHint } from "@/components/PlaceInfo";
 import { LinkedMairies } from "@/components/LinkedMairies";
+import { EntityLinks } from "@/components/EntityLinks";
 import { AddToAgenda } from "@/components/AddToAgenda";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -231,6 +232,7 @@ function EventDetailPage() {
         </div>
       </div>
 
+      <EntityLinks kind="event" id={eventId} />
       {canManage ? (
         <div className="mt-6 grid gap-4 lg:grid-cols-2">
           <RegistrationsQueue eventId={eventId} hideWhenEmpty />

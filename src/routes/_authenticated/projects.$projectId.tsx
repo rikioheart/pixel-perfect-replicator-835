@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ExternalLinks } from "@/components/ExternalLinks";
 import { PlaceInfo } from "@/components/PlaceInfo";
 import { LinkedMairies } from "@/components/LinkedMairies";
+import { ProjectContacts } from "@/components/ProjectContacts";
 import { AiAssist } from "@/components/AiAssist";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -167,9 +168,10 @@ function ProjectDetail() {
     queryKey: ["project-related", projectId, project?.parent_project_id ?? null],
     enabled: !!project,
     queryFn: async () => {
-      const [acts, evts, children, siblings] = await Promise.all([
+      const [acts, evts, forms, children, siblings] = await Promise.all([
         supabase.from("activities").select("id, title, date, status").eq("project_id", projectId).order("date", { ascending: false }),
         supabase.from("events").select("id, title, start_date, end_date, status").eq("project_id", projectId).order("start_date", { ascending: false }),
+        supabase.from("formations").select("id, title, date").eq("project_id", projectId).order("date", { ascending: false }),
         supabase.from("projects").select("id, title, status, start_date").eq("parent_project_id", projectId).order("start_date", { ascending: false }),
         project?.parent_project_id
           ? supabase.from("projects").select("id, title, status, start_date").eq("parent_project_id", project.parent_project_id).neq("id", projectId).order("start_date", { ascending: false })
@@ -178,6 +180,7 @@ function ProjectDetail() {
       return {
         activities: acts.data ?? [],
         events: evts.data ?? [],
+        formations: forms.data ?? [],
         editions: [...(children.data ?? []), ...(siblings.data ?? [])],
       };
     },
@@ -308,11 +311,11 @@ function ProjectDetail() {
           <div className="grid gap-6 lg:grid-cols-3">
             <div className="panel space-y-4 p-5 lg:col-span-2">
               <ProjectStorySections project={project} />
-          {related && (related.activities.length > 0 || related.events.length > 0 || related.editions.length > 0) ? (
+          {related && (related.activities.length > 0 || related.events.length > 0 || related.formations.length > 0 || related.editions.length > 0) ? (
             <div className="space-y-3 border-t border-border pt-4 text-sm">
-              {related.activities.length + related.events.length > 0 ? (
+              {related.activities.length + related.events.length + related.formations.length > 0 ? (
                 <div>
-                  <h3 className="mb-1 font-medium">Activités et événements rattachés</h3>
+                  <h3 className="mb-1 font-medium">Activités, événements et formations rattachés</h3>
                   <ul className="space-y-1">
                     {related.activities.map((a) => (
                       <li key={a.id}>
@@ -324,6 +327,12 @@ function ProjectDetail() {
                       <li key={e.id}>
                         <Link to="/events/$eventId" params={{ eventId: e.id }} className="hover:underline">{e.title}</Link>
                         <span className="text-muted-foreground"> · événement · {formatDate(e.start_date)}{isPast(e) ? " · passé" : ""}</span>
+                      </li>
+                    ))}
+                    {related.formations.map((f) => (
+                      <li key={f.id}>
+                        <Link to="/formations" className="hover:underline">{f.title}</Link>
+                        <span className="text-muted-foreground"> · formation · {formatDate(f.date)}</span>
                       </li>
                     ))}
                   </ul>
@@ -460,6 +469,7 @@ function ProjectDetail() {
           {project.contact_email ? <p>Contact : <a className="underline" href={`mailto:${project.contact_email}`}>{project.contact_email}</a></p> : null}
         </div>
       ) : null}
+      <div className="panel p-4"><ProjectContacts projectId={projectId} /></div>
       <div className="panel p-4"><LinkedMairies type="project" id={projectId} /></div>
       <div><ExternalLinks contextType="PROJECT" contextId={projectId} /></div>
         </TabsContent>

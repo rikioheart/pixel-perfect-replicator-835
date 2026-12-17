@@ -1,3 +1,4 @@
 # src/components
 
 - Dialogues et panneaux pilotés par un état : le retour du focus passe par `useReturnFocus`/`OpenerCapture` dans `ui/dialog` et `ui/sheet`. Pourquoi : Radix ne rend le focus qu'à un déclencheur déclaré.
+- Liens entre fiches : `EntityLinks` (référent, projet, événement, tâches reliées) pour activité/événement/formation/idée ; la tâche porte activity_id/event_id/formation_id (rubrique « Relier à » de TaskPanel). Contacts sans compte d'un projet : `ProjectContacts` + project_contacts_list (nom, structure, rôle seulement), jamais project_members. Écriture Bureau, gardée par déclencheurs. Pourquoi : un contact n'obtient aucun accès, un référent n'est jamais auto-désigné.

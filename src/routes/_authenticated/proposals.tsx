@@ -6,6 +6,7 @@ import { Lightbulb, Plus } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import { EntityLinks } from "@/components/EntityLinks";
 import { EmptyState } from "@/components/EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -163,6 +164,7 @@ function ProposalsPage() {
                   Réponse du Bureau : {row.review_comment}
                 </p>
               ) : null}
+              <EntityLinks kind="proposal" id={row.id} compact />
               {isBureau && row.status === "PENDING" ? (
                 <Button
                   size="sm"

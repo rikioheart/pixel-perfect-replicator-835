@@ -17,8 +17,11 @@
 - [ ] Juridique (attend le Bureau) : relire et compléter les trois projets de textes ; décider des durées de conservation, de l'IA, des données des enfants et de la mesure de fréquentation
 - [ ] Accessibilité : essai avec un lecteur d'écran et audit des dialogues avec des données fictives ; nommer les listes déroulantes restantes
 - [ ] Prépublication : relancer l’analyse approfondie après les derniers changements, traiter les constats confirmés puis décider du GO final
-- [ ] (accord donné le 17/12) Liens entre objets : relier activités, événements, formations et animations aux projets et aux tâches ; relier une activité à un projet, un événement ou une tâche ; sorties visibles dans l'agenda
-- [ ] (accord donné le 17/12) Référents : désigner un référent sur une activité (pas seulement son créateur) et sur une idée, avec la personne qui l'a proposée visible
-- [ ] (accord donné le 17/12) Personnes sur un projet : depuis la fiche d'un projet, ajouter un contact ou une personne de l'annuaire (professionnel ou particulier), pas seulement une mairie ou un établissement
+- [x] (fait le 17/12, essayé écran + droits) Liens entre objets : relier activités, événements, formations et animations aux projets et aux tâches ; relier une activité à un projet, un événement ou une tâche  ; les sorties figurent déjà dans le calendrier interne (à préciser avec le Bureau si autre chose est attendu)
+- [x] (fait le 17/12, essayé écran + droits) Référents : désigner un référent sur une activité (pas seulement son créateur) et sur une idée, avec la personne qui l'a proposée visible
+- [x] (fait le 17/12, essayé écran + droits) Personnes sur un projet : depuis la fiche d'un projet, ajouter un contact ou une personne de l'annuaire (professionnel ou particulier), pas seulement une mairie ou un établissement
 - [x] Modifier sur place (demande du 17/12) : bouton « Modifier » sur la fiche d'un projet (même panneau que la liste, membres de l'équipe compris), essayé sur ordinateur et mobile avec un projet fictif
 - [ ] Modifier sur place : vérifier le même besoin sur la fiche d'une tâche
+- [ ] (demande du 17/12) Annuaire : le Bureau ne modifie plus les informations personnelles d'un adhérent (pro, particulier, Bureau) ; il garde le niveau d'implication, le type d'adhésion, la date d'adhésion et la clôture du compte ; pour le reste, une « demande de modification » envoyée à la personne
+- [ ] (demande du 17/12) Partenaires & avantages : pouvoir modifier la fiche d'un partenaire existant depuis la page
+- [ ] (demande du 17/12) Chiens : pouvoir indiquer un professionnel comme référent du chien, en plus de son humain ; les choix privés restent ceux du propriétaire

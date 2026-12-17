@@ -91,6 +91,7 @@ export type Database = {
           dog_policy: string
           eligible_for_loyalty: boolean
           equipment: string | null
+          event_id: string | null
           for_you_if: string | null
           id: string
           image_url: string | null
@@ -129,6 +130,7 @@ export type Database = {
           dog_policy?: string
           eligible_for_loyalty?: boolean
           equipment?: string | null
+          event_id?: string | null
           for_you_if?: string | null
           id?: string
           image_url?: string | null
@@ -166,6 +168,7 @@ export type Database = {
           dog_policy?: string
           eligible_for_loyalty?: boolean
           equipment?: string | null
+          event_id?: string | null
           for_you_if?: string | null
           id?: string
           image_url?: string | null
@@ -189,6 +192,13 @@ export type Database = {
           with_your_dog?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "activities_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "activities_professional_id_fkey"
             columns: ["professional_id"]
@@ -1805,6 +1815,8 @@ export type Database = {
           id: string
           live_link: string | null
           location: string | null
+          project_id: string | null
+          referent_id: string | null
           speaker_name: string | null
           start_time: string | null
           status: string
@@ -1823,6 +1835,8 @@ export type Database = {
           id?: string
           live_link?: string | null
           location?: string | null
+          project_id?: string | null
+          referent_id?: string | null
           speaker_name?: string | null
           start_time?: string | null
           status?: string
@@ -1840,13 +1854,37 @@ export type Database = {
           id?: string
           live_link?: string | null
           location?: string | null
+          project_id?: string | null
+          referent_id?: string | null
           speaker_name?: string | null
           start_time?: string | null
           status?: string
           title?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "formations_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "formations_referent_id_fkey"
+            columns: ["referent_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "formations_referent_id_fkey"
+            columns: ["referent_id"]
+            isOneToOne: false
+            referencedRelation: "public_professionals"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       forms: {
         Row: {
@@ -3467,6 +3505,7 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
+          referent_id: string | null
           review_comment: string | null
           reviewed_by: string | null
           status: string
@@ -3480,6 +3519,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          referent_id?: string | null
           review_comment?: string | null
           reviewed_by?: string | null
           status?: string
@@ -3492,6 +3532,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          referent_id?: string | null
           review_comment?: string | null
           reviewed_by?: string | null
           status?: string
@@ -3500,7 +3541,22 @@ export type Database = {
           type?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "professional_proposals_referent_id_fkey"
+            columns: ["referent_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "professional_proposals_referent_id_fkey"
+            columns: ["referent_id"]
+            isOneToOne: false
+            referencedRelation: "public_professionals"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       professional_public_profile: {
         Row: {
@@ -3779,6 +3835,63 @@ export type Database = {
           name?: string
         }
         Relationships: []
+      }
+      project_contacts: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          person_id: string
+          project_id: string
+          role_label: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          person_id: string
+          project_id: string
+          role_label?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          person_id?: string
+          project_id?: string
+          role_label?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_contacts_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_contacts_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "public_professionals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_contacts_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_contacts_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       project_members: {
         Row: {
@@ -4443,6 +4556,8 @@ export type Database = {
           created_by: string | null
           deadline: string | null
           description: string | null
+          event_id: string | null
+          formation_id: string | null
           guide_id: string | null
           id: string
           is_volunteer_task: boolean
@@ -4474,6 +4589,8 @@ export type Database = {
           created_by?: string | null
           deadline?: string | null
           description?: string | null
+          event_id?: string | null
+          formation_id?: string | null
           guide_id?: string | null
           id?: string
           is_volunteer_task?: boolean
@@ -4504,6 +4621,8 @@ export type Database = {
           created_by?: string | null
           deadline?: string | null
           description?: string | null
+          event_id?: string | null
+          formation_id?: string | null
           guide_id?: string | null
           id?: string
           is_volunteer_task?: boolean
@@ -4538,6 +4657,20 @@ export type Database = {
             columns: ["contribution_id"]
             isOneToOne: false
             referencedRelation: "contributions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_formation_id_fkey"
+            columns: ["formation_id"]
+            isOneToOne: false
+            referencedRelation: "formations"
             referencedColumns: ["id"]
           },
           {
@@ -5553,6 +5686,17 @@ export type Database = {
           expenses: number
           receipts: number
           revenues: number
+        }[]
+      }
+      project_contacts_list: {
+        Args: { _project_id: string }
+        Returns: {
+          contact_type: string
+          link_id: string
+          name: string
+          organization: string
+          person_id: string
+          role_label: string
         }[]
       }
       promote_waitlist: {

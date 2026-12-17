@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { GraduationCap, Plus, Users, Link2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { ExternalLinks } from "@/components/ExternalLinks";
+import { EntityLinks } from "@/components/EntityLinks";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -230,6 +231,7 @@ function FormationsPage() {
                     </a>
                   ) : null}
                 </div>
+                <div className="mt-4 border-t border-border pt-3"><EntityLinks kind="formation" id={item.id} compact /></div>
                 <div className="mt-4"><ExternalLinks contextType="FORMATION" contextId={item.id} embedded /></div>
               </article>
             );
