@@ -28,7 +28,10 @@ export function MemberForm({
   submitLabel,
   onSubmit,
   onCancel,
+  lockPersonal = false,
 }: {
+  /** Fiche d'une autre personne : ses informations personnelles sont affichées mais non modifiables. */
+  lockPersonal?: boolean;
   initialValues: MemberFormValues;
   submitLabel: string;
   onSubmit: (values: MemberFormValues) => Promise<void>;
@@ -65,10 +68,16 @@ export function MemberForm({
 
   return (
     <form onSubmit={submit} className="space-y-5">
+      {lockPersonal ? (
+        <p className="rounded-md border border-border bg-muted p-3 text-sm text-muted-foreground">
+          Les informations personnelles appartiennent à la personne : vous pouvez régler son adhésion ci-dessous, et lui envoyer une demande de modification pour le reste.
+        </p>
+      ) : null}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Prénom *" error={errors.first_name} htmlFor="first_name">
           <Input
             id="first_name"
+            disabled={lockPersonal}
             value={form.first_name}
             onChange={(e) => set("first_name", e.target.value)}
           />
@@ -76,6 +85,7 @@ export function MemberForm({
         <Field label="Nom *" error={errors.last_name} htmlFor="last_name">
           <Input
             id="last_name"
+            disabled={lockPersonal}
             value={form.last_name}
             onChange={(e) => set("last_name", e.target.value)}
           />
@@ -83,6 +93,7 @@ export function MemberForm({
         <Field label="E-mail *" error={errors.email} htmlFor="email">
           <Input
             id="email"
+            disabled={lockPersonal}
             type="email"
             value={form.email}
             onChange={(e) => set("email", e.target.value)}
@@ -91,16 +102,18 @@ export function MemberForm({
         <Field label="Téléphone" error={errors.phone} htmlFor="phone">
           <Input
             id="phone"
+            disabled={lockPersonal}
             value={form.phone ?? ""}
             onChange={(e) => set("phone", e.target.value)}
           />
         </Field>
         <Field label="Ville" error={errors.city} htmlFor="city">
-          <Input id="city" value={form.city ?? ""} onChange={(e) => set("city", e.target.value)} />
+          <Input id="city" disabled={lockPersonal} value={form.city ?? ""} onChange={(e) => set("city", e.target.value)} />
         </Field>
         <Field label="Département" error={errors.department} htmlFor="department">
           <Input
             id="department"
+            disabled={lockPersonal}
             value={form.department ?? ""}
             onChange={(e) => set("department", e.target.value)}
           />
@@ -179,6 +192,7 @@ export function MemberForm({
       <Field label="Présentation" error={errors.bio} htmlFor="bio">
         <Textarea
           id="bio"
+            disabled={lockPersonal}
           rows={4}
           value={form.bio ?? ""}
           onChange={(e) => set("bio", e.target.value)}
@@ -188,6 +202,7 @@ export function MemberForm({
       <div className="flex items-center gap-3">
         <Switch
           id="public_visibility"
+            disabled={lockPersonal}
           checked={form.public_visibility}
           onCheckedChange={(checked) => set("public_visibility", checked)}
         />

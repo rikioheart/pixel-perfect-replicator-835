@@ -5747,6 +5747,10 @@ export type Database = {
         Returns: undefined
       }
       request_account_deletion: { Args: { _confirm: string }; Returns: Json }
+      request_profile_change: {
+        Args: { _message: string; _profile_id: string }
+        Returns: undefined
+      }
       resolve_member_from_qr: { Args: { _scanned_code: string }; Returns: Json }
       retire_inventory_item: {
         Args: { _inventory_id: string; _reason?: string }

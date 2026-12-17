@@ -22,6 +22,6 @@
 - [x] (fait le 17/12, essayé écran + droits) Personnes sur un projet : depuis la fiche d'un projet, ajouter un contact ou une personne de l'annuaire (professionnel ou particulier), pas seulement une mairie ou un établissement
 - [x] Modifier sur place (demande du 17/12) : bouton « Modifier » sur la fiche d'un projet (même panneau que la liste, membres de l'équipe compris), essayé sur ordinateur et mobile avec un projet fictif
 - [ ] Modifier sur place : vérifier le même besoin sur la fiche d'une tâche
-- [ ] (demande du 17/12) Annuaire : le Bureau ne modifie plus les informations personnelles d'un adhérent (pro, particulier, Bureau) ; il garde le niveau d'implication, le type d'adhésion, la date d'adhésion et la clôture du compte ; pour le reste, une « demande de modification » envoyée à la personne
-- [ ] (demande du 17/12) Partenaires & avantages : pouvoir modifier la fiche d'un partenaire existant depuis la page
-- [ ] (demande du 17/12) Chiens : pouvoir indiquer un professionnel comme référent du chien, en plus de son humain ; les choix privés restent ceux du propriétaire
+- [x] (fait le 17/12, essayé écran + droits 11/11 ; clôture de compte par le Bureau non rejouée) Annuaire : le Bureau ne modifie plus les informations personnelles d'un adhérent (pro, particulier, Bureau) ; il garde le niveau d'implication, le type d'adhésion, la date d'adhésion et la clôture du compte ; pour le reste, une « demande de modification » envoyée à la personne
+- [x] (fait le 17/12, essayé) Partenaires & avantages : pouvoir modifier la fiche d'un partenaire existant depuis la page
+- [ ] (attend une précision du Bureau : le propriétaire peut déjà désigner un pro référent dans la fiche du chien) Chiens : pouvoir indiquer un professionnel comme référent du chien, en plus de son humain ; les choix privés restent ceux du propriétaire

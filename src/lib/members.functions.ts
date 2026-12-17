@@ -55,23 +55,27 @@ export const updateMember = createServerFn({ method: "POST" })
       throw new Error("Accès refusé.");
     }
 
+    // Sur la fiche d'un autre, le Bureau ne règle que l'adhésion ; le reste appartient à la personne (garde-fou identique en base).
+    const membership = {
+      membership_type: data.membership_type,
+      membership_status: data.membership_status,
+      involvement_level: data.involvement_level || null,
+      membership_date: data.membership_date || null,
+    };
+    const personal = {
+      first_name: data.first_name,
+      last_name: data.last_name,
+      display_name: `${data.first_name} ${data.last_name}`.trim(),
+      email: data.email,
+      phone: data.phone || null,
+      city: data.city || null,
+      department: data.department || null,
+      bio: data.bio || null,
+      public_visibility: data.public_visibility,
+    };
     const { error } = await context.supabase
       .from("profiles")
-      .update({
-        first_name: data.first_name,
-        last_name: data.last_name,
-        display_name: `${data.first_name} ${data.last_name}`.trim(),
-        email: data.email,
-        phone: data.phone || null,
-        city: data.city || null,
-        department: data.department || null,
-        bio: data.bio || null,
-        membership_type: data.membership_type,
-        membership_status: data.membership_status,
-        involvement_level: data.involvement_level || null,
-        membership_date: data.membership_date || null,
-        public_visibility: data.public_visibility,
-      })
+      .update(context.userId === data.id ? { ...personal, ...membership } : membership)
       .eq("id", data.id);
     if (error) throw new Error(error.message);
 

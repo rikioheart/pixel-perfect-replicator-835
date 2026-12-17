@@ -53,3 +53,4 @@
 - Beta test accounts are checked by scripts/rls/beta-accounts-access.py against the real API with sessions minted by `lovable auth-session`; the script refuses any other account and reverts or gates writes. Why: role-isolation tests without touching real members.
 - Recette : tests sur la base de production avec des comptes de test temporaires créés par l'outil de session Lovable, lecture seule par défaut, traces (alertes, fiche people) supprimées et nettoyage journalisé dans audit_logs. Pourquoi : pas d'environnement séparé, aucune donnée de membre ne doit être touchée.
 - in_app_notifications : lu/supprimé par le seul destinataire ; Bureau = envoi seul (RGPD).
+- Profil d'autrui : le Bureau ne change que l'adhésion (guard_profile_personal) ; le reste via request_profile_change. Pourquoi : les infos personnelles appartiennent à la personne.

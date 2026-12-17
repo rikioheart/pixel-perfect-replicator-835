@@ -3,7 +3,7 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Copy, Globe, Handshake, Plus } from "lucide-react";
+import { Copy, Globe, Handshake, Plus, Pencil } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -44,6 +44,8 @@ function PartnersPage() {
   const { isBureau } = useAuth();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
+  /** Fiche en cours de modification ; null = nouveau partenaire. */
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState({
     name: "",
     type: "ENTREPRISE",
@@ -65,12 +67,27 @@ function PartnersPage() {
   const create = useMutation({
     mutationFn: async () => {
       if (form.name.trim().length < 2) throw new Error("Le nom du partenaire est obligatoire.");
-      const { error } = await supabase.from("partners").insert({
+      const fields = {
         name: form.name.trim(),
         type: form.type,
         contact: form.contact || null,
         website_url: form.website_url || null,
         advantages: form.advantages || null,
+      };
+      if (editingId) {
+        // Les autres codes promo de la fiche sont conservés ; seul le premier est modifiable ici.
+        const current = (partners.find((x) => x.id === editingId)?.promo_codes ?? []) as unknown as PromoCode[];
+        const first = form.promo_code.trim();
+        const promo_codes = first
+          ? [{ code: first, label: current[0]?.label ?? (form.advantages || "Avantage adhérent") }, ...current.slice(1)]
+          : current.slice(1);
+        const { data, error } = await supabase.from("partners").update({ ...fields, promo_codes: promo_codes as never }).eq("id", editingId).select("id");
+        if (error) throw error;
+        if (!data?.length) throw new Error("Cette fiche n'a pas pu être modifiée.");
+        return;
+      }
+      const { error } = await supabase.from("partners").insert({
+        ...fields,
         promo_codes: (form.promo_code
           ? [{ code: form.promo_code, label: form.advantages || "Avantage adhérent" }]
           : []) as never,
@@ -78,7 +95,8 @@ function PartnersPage() {
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success("Partenaire ajouté.");
+      toast.success(editingId ? "Fiche du partenaire mise à jour." : "Partenaire ajouté.");
+      setEditingId(null);
       setOpen(false);
       setForm({ name: "", type: "ENTREPRISE", contact: "", website_url: "", advantages: "", promo_code: "" });
       void queryClient.invalidateQueries({ queryKey: ["partners"] });
@@ -93,14 +111,14 @@ function PartnersPage() {
       actions={
         isBureau ? (
           <>
-              <Button size="sm" className="gap-2" onClick={() => setOpen(true)}>
+              <Button size="sm" className="gap-2" onClick={() => { setEditingId(null); setForm({ name: "", type: "ENTREPRISE", contact: "", website_url: "", advantages: "", promo_code: "" }); setOpen(true); }}>
                 <Plus className="size-4" /> Nouveau partenaire
               </Button>
             <SidePanel
               open={open}
               onOpenChange={setOpen}
-              title="Nouveau partenaire"
-              description="Ajoutez un partenaire et ses avantages pour les adhérents."
+              title={editingId ? "Modifier le partenaire" : "Nouveau partenaire"}
+              description={editingId ? "Mettez à jour la fiche et ses avantages pour les adhérents." : "Ajoutez un partenaire et ses avantages pour les adhérents."}
             >
               <div className="space-y-3">
                 <div>
@@ -161,7 +179,7 @@ function PartnersPage() {
               </div>
               <div className="flex justify-end gap-2">
                 <Button onClick={() => create.mutate()} disabled={create.isPending}>
-                  {create.isPending ? "Ajout…" : "Ajouter"}
+                  {create.isPending ? "Enregistrement…" : editingId ? "Enregistrer" : "Ajouter"}
                 </Button>
               </div>
             </SidePanel>
@@ -187,6 +205,28 @@ function PartnersPage() {
                     </CardTitle>
                     <Badge variant="secondary">{partner.type}</Badge>
                   </div>
+                  {isBureau ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="mt-2 w-fit gap-2"
+                      aria-label={`Modifier ${partner.name}`}
+                      onClick={() => {
+                        setEditingId(partner.id);
+                        setForm({
+                          name: partner.name,
+                          type: partner.type,
+                          contact: partner.contact ?? "",
+                          website_url: partner.website_url ?? "",
+                          advantages: partner.advantages ?? "",
+                          promo_code: codes[0]?.code ?? "",
+                        });
+                        setOpen(true);
+                      }}
+                    >
+                      <Pencil className="size-3.5" aria-hidden /> Modifier
+                    </Button>
+                  ) : null}
                 </CardHeader>
                 <CardContent className="space-y-2 text-sm">
                   {partner.advantages ? (

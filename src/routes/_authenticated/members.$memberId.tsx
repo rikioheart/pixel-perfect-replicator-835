@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft } from "lucide-react";
@@ -9,6 +10,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { AppShell } from "@/components/AppShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { formatDate, PROJECT_ROLE_LABEL, TASK_STATUS_LABEL } from "@/lib/domain";
 import {
   MEMBERSHIP_STATUS_LABEL,
@@ -151,6 +154,7 @@ function MemberDetailPage() {
           {isBureau && !member.deleted_at ? (
             <BureauEditor
               member={member}
+              own={member.id === user?.id}
               onSaved={() => {
                 void queryClient.invalidateQueries({ queryKey: ["member", memberId] });
                 void queryClient.invalidateQueries({ queryKey: ["members"] });
@@ -288,18 +292,41 @@ function toFormValues(member: Record<string, unknown>): MemberFormValues {
 
 function BureauEditor({
   member,
+  own,
   onSaved,
 }: {
   member: Record<string, unknown> & { id: string };
+  own: boolean;
   onSaved: () => void;
 }) {
   const save = useServerFn(updateMember);
+  const [request, setRequest] = useState("");
+  const [sending, setSending] = useState(false);
+  const sendRequest = async () => {
+    setSending(true);
+    const { error } = await supabase.rpc("request_profile_change", { _profile_id: member.id, _message: request });
+    setSending(false);
+    if (error) { toast.error(humanizeError(error, couldNot("envoyer cette demande"))); return; }
+    toast.success("Demande envoyée : la personne la reçoit dans ses alertes.");
+    setRequest("");
+  };
 
   return (
     <section className="panel space-y-4 p-5">
-      <h2 className="text-lg">Modifier la fiche adhérent</h2>
+      <h2 className="text-lg">{own ? "Modifier ma fiche" : "Adhésion de cette personne"}</h2>
+      {own ? null : (
+        <div className="space-y-2 rounded-md border border-border p-3">
+          <Label htmlFor="change-request">Demander une modification à la personne</Label>
+          <Textarea id="change-request" rows={3} maxLength={500} value={request} onChange={(e) => setRequest(e.target.value)}
+            placeholder="Exemple : pourriez-vous vérifier votre numéro de téléphone ?" />
+          <Button type="button" variant="outline" size="sm" disabled={sending || request.trim().length < 5} onClick={() => void sendRequest()}>
+            {sending ? "Envoi…" : "Envoyer la demande"}
+          </Button>
+        </div>
+      )}
       <MemberForm
         key={member.id}
+        lockPersonal={!own}
         initialValues={toFormValues(member)}
         submitLabel="Enregistrer"
         onSubmit={async (values) => {
