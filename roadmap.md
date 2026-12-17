@@ -18,6 +18,7 @@
 - [ ] Accessibilité : essai avec un lecteur d'écran et audit des dialogues avec des données fictives ; nommer les listes déroulantes restantes
 - [ ] Prépublication : relancer l’analyse approfondie après les derniers changements, traiter les constats confirmés puis décider du GO final
 - [x] (fait le 17/12, essayé écran + droits) Liens entre objets : relier activités, événements, formations et animations aux projets et aux tâches ; relier une activité à un projet, un événement ou une tâche  ; les sorties figurent déjà dans le calendrier interne (à préciser avec le Bureau si autre chose est attendu)
+- [x] (fait le 17/12, essayé écran ordinateur + téléphone) Sorties et agenda : une activité seule reliée à un événement partage date, heure, lieu et adresse dans les deux sens ; un seul rendez-vous dans le calendrier ; date et lieu modifiables sur la fiche (Bureau). À faire si demandé : même dédoublonnage dans l'abonnement iCal personnel.
 - [x] (fait le 17/12, essayé écran + droits) Référents : désigner un référent sur une activité (pas seulement son créateur) et sur une idée, avec la personne qui l'a proposée visible
 - [x] (fait le 17/12, essayé écran + droits) Personnes sur un projet : depuis la fiche d'un projet, ajouter un contact ou une personne de l'annuaire (professionnel ou particulier), pas seulement une mairie ou un établissement
 - [x] Modifier sur place (demande du 17/12) : bouton « Modifier » sur la fiche d'un projet (même panneau que la liste, membres de l'équipe compris), essayé sur ordinateur et mobile avec un projet fictif

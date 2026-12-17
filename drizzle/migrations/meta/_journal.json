@@ -743,6 +743,13 @@
       "when": 1797512709655,
       "tag": "0105_bureau_dog_referent",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1797513714666,
+      "tag": "0106_sync_activity_event_agenda",
+      "breakpoints": true
     }
   ]
 }

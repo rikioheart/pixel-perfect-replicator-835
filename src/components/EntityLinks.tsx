@@ -8,7 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { MemberPicker, useMemberOptions } from "@/components/MemberPicker";
 import { ENTITY_ICON } from "@/lib/entity-icons";
-import { linkCapabilities, taskLinkColumn, type LinkKind } from "@/lib/entity-links";
+import { linkCapabilities, sharesSchedule, taskLinkColumn, type LinkKind } from "@/lib/entity-links";
 import { humanizeError, couldNot } from "@/lib/user-messages";
 
 type Row = { referent_id: string | null; project_id: string | null; event_id: string | null; author_id: string | null };
@@ -83,12 +83,24 @@ export function EntityLinks({ kind, id, compact = false }: { kind: LinkKind; id:
     },
   });
 
+  // Activités reliées au même événement : sert à dire si la date et le lieu sont partagés, et à retrouver la sortie depuis l'événement.
+  const linkedEventId = kind === "event" ? id : kind === "activity" ? row?.event_id ?? null : null;
+  const { data: linkedActivities = [] } = useQuery({
+    queryKey: ["entity-links", "event-activities", linkedEventId],
+    enabled: Boolean(linkedEventId),
+    queryFn: async () => {
+      const { data, error } = await supabase.from("activities").select("id,title").eq("event_id", linkedEventId ?? "").order("date").limit(50);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
   const save = useMutation({
     mutationFn: (patch: Parameters<typeof saveRow>[2]) => saveRow(kind, id, patch),
     onSuccess: () => {
       setPicking(false);
       toast.success("Lien enregistré.");
-      for (const k of ["entity-links", "project-related", "activity-people", "activity", "event", "formations", "professional-proposals"]) void qc.invalidateQueries({ queryKey: [k] });
+      for (const k of ["entity-links", "project-related", "activity-people", "activity", "event", "activities", "events", "shared-calendar", "formations", "professional-proposals"]) void qc.invalidateQueries({ queryKey: [k] });
     },
     onError: (e) => toast.error(humanizeError(e, couldNot("enregistrer ce lien"))),
   });
@@ -99,7 +111,8 @@ export function EntityLinks({ kind, id, compact = false }: { kind: LinkKind; id:
   const event = events.find((e) => e.id === row.event_id);
   const referent = nameOf(row.referent_id);
   const author = nameOf(row.author_id);
-  const nothing = !row.referent_id && !project && !event && !tasks.length && !(kind === "proposal" && author);
+  const ActivityIcon = ENTITY_ICON.activity;
+  const nothing = !row.referent_id && !project && !event && !tasks.length && !(kind === "event" && linkedActivities.length) && !(kind === "proposal" && author);
   if (nothing && !isBureau) return null;
   const selectClass = "min-h-9 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm sm:w-auto sm:max-w-xs";
   const ProjectIcon = ENTITY_ICON.project, EventIcon = ENTITY_ICON.event, TaskIcon = ENTITY_ICON.task;
@@ -154,6 +167,33 @@ export function EntityLinks({ kind, id, compact = false }: { kind: LinkKind; id:
             <Link to="/events/$eventId" params={{ eventId: event.id }} className="min-w-0 underline">{event.title}</Link>
           ) : <span className="text-muted-foreground">Aucun événement relié</span>}
           {isBureau && event ? <Link to="/events/$eventId" params={{ eventId: event.id }} className="text-xs underline">Ouvrir l'événement</Link> : null}
+          {row.event_id && linkedActivities.length ? (
+            <p className="basis-full text-xs text-muted-foreground">
+              {sharesSchedule(linkedActivities.length)
+                ? "Date, heure et lieu partagés avec cet événement : un changement d'un côté met l'autre à jour."
+                : "Cet événement regroupe plusieurs activités : chacune garde sa date et son lieu."}
+            </p>
+          ) : isBureau && !row.event_id ? (
+            <p className="basis-full text-xs text-muted-foreground">En reliant cette activité à un événement de l'agenda, elle prend sa date, son heure et son lieu ; ensuite ils restent identiques des deux côtés.</p>
+          ) : null}
+        </div>
+      ) : null}
+
+      {kind === "event" && linkedActivities.length ? (
+        <div className="flex items-start gap-2">
+          <ActivityIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+          <div className="min-w-0 space-y-1">
+            <ul className="space-y-1" aria-label="Activités reliées">
+              {linkedActivities.map((a) => (
+                <li key={a.id} className="min-w-0"><Link to="/activities/$activityId" params={{ activityId: a.id }} className="underline">{a.title}</Link></li>
+              ))}
+            </ul>
+            <p className="text-xs text-muted-foreground">
+              {sharesSchedule(linkedActivities.length)
+                ? "Date, heure et lieu partagés avec cette activité : un changement d'un côté met l'autre à jour."
+                : "Plusieurs activités sont reliées : chacune garde sa date et son lieu."}
+            </p>
+          </div>
         </div>
       ) : null}
 

@@ -6,6 +6,7 @@ import { ExternalLinks } from "@/components/ExternalLinks";
 import { PlaceInfo, WeatherHint } from "@/components/PlaceInfo";
 import { LinkedMairies } from "@/components/LinkedMairies";
 import { EntityLinks } from "@/components/EntityLinks";
+import { ScheduleEditor } from "@/components/ScheduleEditor";
 import { AddToAgenda } from "@/components/AddToAgenda";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -232,6 +233,7 @@ function EventDetailPage() {
         </div>
       </div>
 
+      {event.status !== "CANCELLED" ? <div className="mt-4"><ScheduleEditor kind="event" id={eventId} start={event.start_date} end={event.end_date} location={event.location} address={event.address} /></div> : null}
       <EntityLinks kind="event" id={eventId} />
       {canManage ? (
         <div className="mt-6 grid gap-4 lg:grid-cols-2">

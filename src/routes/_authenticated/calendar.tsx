@@ -15,6 +15,7 @@ import { InlineLoading } from "@/components/LoadingState";
 import { useAuth } from "@/hooks/useAuth";
 import { calendarDay, isCalendarTaskActive, moveCalendarMonth } from "@/lib/calendar-dates";
 import { humanizeError } from "@/lib/user-messages";
+import { duplicateEventIds } from "@/lib/entity-links";
 
 export const Route = createFileRoute("/_authenticated/calendar")({
   head: () => ({
@@ -60,7 +61,7 @@ function CalendarPage() {
     enabled: Boolean(user?.id),
     queryFn: async (): Promise<Item[]> => {
       const [a, e, f, t, p] = await Promise.all([
-        supabase.from("activities").select("id, title, date, location, category, status").order("date").limit(1000),
+        supabase.from("activities").select("id, title, date, location, category, status, event_id").order("date").limit(1000),
         supabase.from("events").select("id, title, start_date, location, status").order("start_date").limit(1000),
         supabase.from("formations").select("id, title, date, start_time, location").order("date").limit(1000),
         supabase.from("tasks").select("id, title, deadline, status").not("deadline", "is", null).order("deadline").limit(1000),
@@ -76,7 +77,12 @@ function CalendarPage() {
         if (date) out.push({ id: `${kind}-${id}`, rawId: id, kind, title, date, detail, cancelled });
       };
       for (const x of a.data ?? []) add(x.id, "ACTIVITY", x.title, x.date, [x.category, x.location].filter(Boolean).join(" · "), x.status === "CANCELLED");
-      for (const x of e.data ?? []) add(x.id, "EVENT", x.title, x.start_date, x.location ?? "", x.status === "CANCELLED");
+      // Une sortie reliée à son entrée d'agenda n'apparaît qu'une fois : l'événement doublon est masqué.
+      const twice = duplicateEventIds(
+        (a.data ?? []).map((x) => ({ event_id: x.event_id, day: calendarDay(x.date) })),
+        (e.data ?? []).map((x) => ({ id: x.id, day: calendarDay(x.start_date) })),
+      );
+      for (const x of e.data ?? []) if (!twice.has(x.id)) add(x.id, "EVENT", x.title, x.start_date, x.location ?? "", x.status === "CANCELLED");
       for (const x of f.data ?? []) add(x.id, "FORMATION", x.title, x.date, [x.start_time, x.location].filter(Boolean).join(" · "));
       for (const x of t.data ?? []) if (isCalendarTaskActive(x.status)) add(x.id, "TASK", x.title, x.deadline, "échéance de tâche");
       for (const x of p.data ?? []) add(x.id, "PROJECT", x.title, x.deadline, "échéance de projet");

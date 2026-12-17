@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availableContacts, contactName, linkCapabilities, taskLinkColumn } from "./entity-links";
+import { availableContacts, contactName, duplicateEventIds, linkCapabilities, scheduleError, sharesSchedule, taskLinkColumn } from "./entity-links";
 
 describe("liens entre fiches", () => {
   it("une activité se relie à un projet, un événement et des tâches, avec un référent", () => {
@@ -32,5 +32,29 @@ describe("contacts d'un projet", () => {
   it("affiche le nom, sinon la structure", () => {
     expect(contactName(people[0]!)).toBe("Jeanne Martin");
     expect(contactName(people[2]!)).toBe("Clinique");
+  });
+});
+
+describe("sortie reliée à une entrée d'agenda", () => {
+  it("la date et le lieu sont partagés quand la sortie est la seule reliée à l'événement", () => {
+    expect(sharesSchedule(1)).toBe(true);
+    expect(sharesSchedule(2)).toBe(false);
+    expect(sharesSchedule(0)).toBe(false);
+  });
+  it("le calendrier n'affiche pas deux fois une sortie et son événement", () => {
+    const ids = duplicateEventIds([{ event_id: "e1", day: "2027-01-10" }], [{ id: "e1", day: "2027-01-10" }, { id: "e2", day: "2027-01-10" }]);
+    expect([...ids]).toEqual(["e1"]);
+  });
+  it("un événement qui regroupe plusieurs activités reste affiché", () => {
+    const acts = [{ event_id: "e1", day: "2027-01-10" }, { event_id: "e1", day: "2027-01-10" }];
+    expect(duplicateEventIds(acts, [{ id: "e1", day: "2027-01-10" }]).size).toBe(0);
+  });
+  it("un événement reste affiché si sa sortie n'est pas le même jour", () => {
+    expect(duplicateEventIds([{ event_id: "e1", day: "2027-01-11" }], [{ id: "e1", day: "2027-01-10" }]).size).toBe(0);
+  });
+  it("la fin d'un événement ne précède pas son début", () => {
+    expect(scheduleError("2027-01-10T10:00", "2027-01-10T09:00")).toBe("La fin ne peut pas précéder le début.");
+    expect(scheduleError("2027-01-10T10:00", "")).toBeNull();
+    expect(scheduleError("", "")).toBe("Indiquez la date et l'heure.");
   });
 });
