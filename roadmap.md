@@ -33,4 +33,4 @@
 - [x] (fait le 17/12, essayé) Console du Bureau : encadré « Raccourcis » retiré
 - [x] (fait le 17/12, essayé écran + API : approuvé → à payer, payé → payé, refusé → annulé) Remboursements & notes de frais : écriture automatique dans le grand livre
 - [x] (fait le 17/12 ; actualités et titre de page essayés, guides déjà modifiables d'après le code, non rejoués) Ressources : le Bureau modifie les actualités publiées, les guides et les titres/sous-titres des pages
-- [ ] (attend le Bureau) Alertes « adhésion à valider » orphelines laissées par d'anciens comptes d'essai : supprimer ou laisser
+- [x] (fait le 17/12, accord du Bureau) 44 alertes « adhésion à valider » orphelines d'anciens comptes d'essai supprimées, nettoyage tracé
