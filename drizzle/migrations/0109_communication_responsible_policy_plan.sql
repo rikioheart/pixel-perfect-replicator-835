@@ -1,0 +1,4 @@
+DROP POLICY bc_responsible_select ON public.bureau_communications;
+DROP POLICY bc_responsible_update ON public.bureau_communications;
+ALTER POLICY bc_select ON public.bureau_communications USING (public.can_work_on_communication((select auth.uid()), project_id) OR (owner_id = (select auth.uid()) AND (select public.is_active_member((select auth.uid())))));
+ALTER POLICY bc_update ON public.bureau_communications USING (public.can_work_on_communication((select auth.uid()), project_id) OR (owner_id = (select auth.uid()) AND (select public.is_active_member((select auth.uid()))))) WITH CHECK (public.can_work_on_communication((select auth.uid()), project_id) OR (owner_id = (select auth.uid()) AND (select public.is_active_member((select auth.uid())))));

@@ -29,7 +29,7 @@ export const Route = createFileRoute("/_authenticated/admin/communication")({
 const selectCls = "h-10 w-full rounded-md border border-input bg-background px-2 text-sm";
 
 function CommunicationPage() {
-  const { isBureau, loading } = useAuth();
+  const { isBureau, user } = useAuth();
   const qc = useQueryClient();
   const [tab, setTab] = useState("IN_REVIEW");
   const [channel, setChannel] = useState("ALL");
@@ -37,15 +37,17 @@ function CommunicationPage() {
   const [editing, setEditing] = useState<Communication | null>(null);
 
   const { data: rows = [] } = useQuery({
-    queryKey: ["bureau-communications"],
-    enabled: isBureau,
-    queryFn: async () =>
-      ((await supabase.from("bureau_communications").select(COMMUNICATION_COLUMNS).order("target_date", { ascending: true, nullsFirst: false })).data ??
-        []) as Communication[],
+    queryKey: ["bureau-communications", user?.id],
+    enabled: Boolean(user),
+    queryFn: async () => {
+      const { data, error } = await supabase.from("bureau_communications").select(COMMUNICATION_COLUMNS).order("target_date", { ascending: true, nullsFirst: false });
+      if (error) throw error;
+      return (data ?? []) as Communication[];
+    },
   });
   const { data: refs } = useQuery({
-    queryKey: ["bureau-communications-refs", rows.map((r) => r.id).join(",")],
-    enabled: isBureau && rows.length > 0,
+    queryKey: ["bureau-communications-refs", user?.id, rows.map((r) => r.id).join(",")],
+    enabled: Boolean(user) && rows.length > 0,
     queryFn: async () => {
       const owners = [...new Set(rows.map((r) => r.owner_id).filter(Boolean))] as string[];
       const projectIds = [...new Set(rows.map((r) => r.project_id).filter(Boolean))] as string[];
@@ -74,14 +76,6 @@ function CommunicationPage() {
     },
   });
 
-  if (!loading && !isBureau) {
-    return (
-      <AppShell title="Communication" subtitle="Accès réservé aux membres du Bureau">
-        <p className="text-sm text-muted-foreground">Cet espace est réservé au Bureau. Les équipes de projet préparent leurs communications depuis la fiche du projet.</p>
-      </AppShell>
-    );
-  }
-
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ["bureau-communications"] });
     void qc.invalidateQueries({ queryKey: ["project-communications"] });
@@ -93,8 +87,8 @@ function CommunicationPage() {
   return (
     <AppShell
       title="Communication"
-      subtitle="Valider puis publier dans « Actualités ». Rien n'est diffusé automatiquement ailleurs."
-      actions={<Button className="gap-2" onClick={() => { setEditing(null); setOpen(true); }}><Plus className="size-4" aria-hidden /> Préparer une communication</Button>}
+      subtitle={isBureau ? "Valider puis publier dans « Actualités ». Rien n'est diffusé automatiquement ailleurs." : "Retrouvez les communications dont vous êtes responsable et celles de votre équipe. Seul le Bureau valide et publie."}
+      actions={isBureau ? <Button className="gap-2" onClick={() => { setEditing(null); setOpen(true); }}><Plus className="size-4" aria-hidden /> Préparer une communication</Button> : undefined}
     >
       <Tabs value={tab} onValueChange={setTab}>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">

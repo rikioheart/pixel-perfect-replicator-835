@@ -145,7 +145,7 @@ export function CommunicationEditor({
     if (form.title.trim().length < 2) return fail("Donnez un titre.");
     const visuals = form.visuals_url.trim();
     if (visuals && !isSafeExternalFormUrl(visuals)) return fail("Le lien des visuels doit commencer par https:// (Canva, Drive…).");
-    if (!isBureau && !projectId) return fail("Rattachez la communication à un projet.");
+    if (!isBureau && !projectId && !editing) return fail("Rattachez la communication à un projet.");
     setSaving(true);
     const payload = {
       title: form.title.trim(),
@@ -199,7 +199,7 @@ export function CommunicationEditor({
           <div><Label htmlFor="cm-d">Date prévue (facultatif)</Label><Input id="cm-d" type="date" value={form.target_date} onChange={(e) => setForm({ ...form, target_date: e.target.value })} /></div>
           <div><Label htmlFor="cm-v">Lien des visuels (facultatif)</Label><Input id="cm-v" type="url" inputMode="url" placeholder="https://canva.com/… ou Drive" value={form.visuals_url} onChange={(e) => setForm({ ...form, visuals_url: e.target.value })} /></div>
         </div>
-        <MemberPicker label="Responsable (annuaire)" selected={form.owner_id ? [form.owner_id] : []} onChange={(ids) => setForm({ ...form, owner_id: ids[0] ?? "" })} single />
+        {isBureau || !editing ? <MemberPicker label="Responsable (annuaire)" selected={form.owner_id ? [form.owner_id] : []} onChange={(ids) => setForm({ ...form, owner_id: ids[0] ?? "" })} single /> : <p className="text-xs text-muted-foreground">Le Bureau désigne le responsable de cette communication.</p>}
         {!fixedProjectId && isBureau ? (
           <div>
             <Label htmlFor="cm-p">Projet (facultatif)</Label>
@@ -209,7 +209,7 @@ export function CommunicationEditor({
             </select>
           </div>
         ) : null}
-        {projectId || isBureau ? (
+        {fixedProjectId || isBureau ? (
           <div>
             <Label htmlFor="cm-k">Tâche associée (facultatif)</Label>
             <select id="cm-k" className={selectCls} value={form.task_id} onChange={(e) => setForm({ ...form, task_id: e.target.value })}>
@@ -236,7 +236,7 @@ export function CommunicationEditor({
         ) : null}
         <div><Label htmlFor="cm-n">Notes de travail</Label><Textarea id="cm-n" rows={3} value={form.internal_notes} onChange={(e) => setForm({ ...form, internal_notes: e.target.value })} /></div>
         <p className="text-xs text-muted-foreground">
-          Visible par le Bureau{projectId ? " et l'équipe du projet" : ""} pendant la préparation. Le Bureau valide, puis publie dans « Actualités » ; rien n'est diffusé automatiquement ailleurs.
+          Visible par le Bureau, le responsable{projectId ? " et l'équipe du projet" : ""} pendant la préparation. Les fiches reliées gardent leurs propres droits d'accès. Le Bureau valide, puis publie dans « Actualités » ; rien n'est diffusé automatiquement ailleurs.
         </p>
         <Button className="w-full" onClick={save} disabled={saving}>Enregistrer</Button>
       </div>

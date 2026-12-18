@@ -34,3 +34,7 @@
 - [x] (fait le 17/12, essayé écran + API : approuvé → à payer, payé → payé, refusé → annulé) Remboursements & notes de frais : écriture automatique dans le grand livre
 - [x] (fait le 17/12 ; actualités et titre de page essayés, guides déjà modifiables d'après le code, non rejoués) Ressources : le Bureau modifie les actualités publiées, les guides et les titres/sous-titres des pages
 - [x] (fait le 17/12, accord du Bureau) 44 alertes « adhésion à valider » orphelines d'anciens comptes d'essai supprimées, nettoyage tracé
+
+- [x] Réponses Bureau 18/12 : responsable actif hors équipe lit et modifie sa communication ; 11 contrôles API, ordinateur/téléphone, nettoyage tracé. Droits de l’équipe conservés.
+- [ ] Paiements : préciser le rattachement après « payé » (attend la réponse du Bureau)
+- [x] Paramètres : aucune liste des valideurs ; aides approuvées ; nouveaux dépliants seulement Paramètres

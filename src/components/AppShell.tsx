@@ -132,7 +132,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: "/projects", label: "Projets", icon: FolderKanban, audience: "all" },
       { to: "/tasks", label: "Tâches", icon: ListChecks, audience: "all" },
-      { to: "/admin/communication", label: "Communication", icon: Megaphone, audience: "bureau" },
+      { to: "/admin/communication", label: "Communication", icon: Megaphone, audience: "all" },
       { to: "/proposals", label: "Idées", icon: Lightbulb, audience: "all" },
       { to: "/help-requests", label: "Entraide", icon: HandHeart, audience: "all" },
       { to: "/blog", label: "Journal", icon: Newspaper, audience: "all" },
