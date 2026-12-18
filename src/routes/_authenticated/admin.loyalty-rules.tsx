@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Plus, RefreshCw, Stamp, Trash2 } from "lucide-react";
+import { Plus, RefreshCw, Tags, Trash2 } from "lucide-react";
+import { FoldSection, HowItWorks, HowItWorksPoint } from "@/components/FoldSection";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/hooks/useAuth";
@@ -221,6 +222,42 @@ function LoyaltyRulesPage() {
 
   return (
     <AppShell title="Fidélité" subtitle="Comment on gagne des tampons, et ce qu'ils permettent d'obtenir">
+      <div className="mb-4">
+        <HowItWorks>
+          <HowItWorksPoint title="Le principe">
+            Une règle de gain dit combien de tampons donne une participation validée. Un palier dit
+            ce que l'on obtient à partir d'un certain nombre de tampons. Les tampons s'ajoutent
+            tout seuls dès qu'une présence est validée.
+          </HowItWorksPoint>
+          <HowItWorksPoint title="Régler les règles">
+            <ul className="list-disc space-y-1 pl-5">
+              <li>« Règles de gain » : dépliez « Nouvelle règle de gain », ou changez le nombre de tampons d'une règle existante.</li>
+              <li>« Récompenses & paliers » : dépliez « Nouveau palier » pour fixer un seuil et sa récompense.</li>
+              <li>L'interrupteur suspend une règle sans la supprimer.</li>
+              <li>« Recalculer toutes les cartes » rejoue les règles sur les participations déjà validées, sans doublon.</li>
+            </ul>
+          </HowItWorksPoint>
+          <HowItWorksPoint title="Pass Terrain partenaires">
+            <ul className="list-disc space-y-1 pl-5">
+              <li>Valident un pass : les membres bienfaiteurs professionnels validés par le Bureau, et les membres du Bureau qui ont activé leur statut de valideur.</li>
+              <li>Reçoivent un tampon : les adhérents à l'adhésion active qui ont activé leur pass personnel. On ne se tamponne jamais soi-même.</li>
+              <li>Un tampon par personne, par valideur et par jour ; motif obligatoire ; un autre membre du Bureau est informé à chaque tampon.</li>
+              <li>Hors réseau, la demande attend le retour du réseau le jour même, sinon elle est transmise au Bureau pour médiation.</li>
+            </ul>
+          </HowItWorksPoint>
+          <HowItWorksPoint title="Qui est valideur ?">
+            <p>
+              Un professionnel devient valideur dès que sa fiche est validée dans « Fiches pros » :
+              il n'y a rien d'autre à régler. Un membre du Bureau active ou suspend lui-même son
+              statut, depuis sa propre carte.
+            </p>
+            <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+              <Link to="/admin/pros" className="font-medium text-primary hover:underline">Voir les fiches pros</Link>
+              <Link to="/loyalty" className="font-medium text-primary hover:underline">Mon statut de valideur (sur ma carte)</Link>
+            </p>
+          </HowItWorksPoint>
+        </HowItWorks>
+      </div>
       <Tabs value={tab} onValueChange={switchTab} className="space-y-4">
         <TabsList>
           <TabsTrigger value="gain">Règles de gain</TabsTrigger>
@@ -228,23 +265,7 @@ function LoyaltyRulesPage() {
         </TabsList>
 
         <TabsContent value="gain" className="space-y-4">
-          <section className="panel space-y-2 p-4 text-sm" aria-labelledby="pass-rules-title">
-            <h2 id="pass-rules-title" className="flex items-center gap-2 font-medium">
-              <Stamp className="size-4 text-primary" aria-hidden /> Pass Terrain partenaires
-            </h2>
-            <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
-              <li>Valident un pass : les membres bienfaiteurs professionnels validés par le Bureau, et les membres du Bureau qui ont activé leur statut de valideur.</li>
-              <li>Reçoivent un tampon : les adhérents à l'adhésion active qui ont activé leur pass personnel. On ne se tamponne jamais soi-même.</li>
-              <li>Un tampon par personne, par valideur et par jour ; motif obligatoire ; un autre membre du Bureau est informé à chaque tampon.</li>
-              <li>Hors réseau, la demande attend le retour du réseau le jour même, sinon elle est transmise au Bureau pour médiation.</li>
-            </ul>
-            <Link to="/loyalty" className="inline-block text-xs font-medium text-primary hover:underline">
-              Gérer les valideurs du Pass
-            </Link>
-          </section>
-
-          <div className="panel space-y-3 p-4">
-            <p className="text-sm font-medium">Nouvelle règle de gain</p>
+          <FoldSection title="Nouvelle règle de gain" icon={Plus}>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1">
                 <Label htmlFor="rule-label">Libellé</Label>
@@ -291,16 +312,17 @@ function LoyaltyRulesPage() {
             </div>
             {eligibilityPicker}
             <Textarea rows={2} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} placeholder="À quoi sert cette règle ? (facultatif)" aria-label="Description de la règle" />
-            <div className="flex flex-wrap items-center gap-2">
-              <Button onClick={() => create.mutate()} disabled={create.isPending}>
-                <Plus className="mr-2 size-4" /> Ajouter la règle
-              </Button>
+            <Button onClick={() => create.mutate()} disabled={create.isPending}>
+              <Plus className="mr-2 size-4" /> Ajouter la règle
+            </Button>
+          </FoldSection>
+
+          <div className="panel flex flex-wrap items-center gap-2 p-4">
               <Button variant="outline" onClick={() => recompute.mutate()} disabled={recompute.isPending}>
                 <RefreshCw className="mr-2 size-4" />
                 {recompute.isPending ? "Recalcul en cours…" : "Recalculer toutes les cartes"}
               </Button>
               <span className="text-xs text-muted-foreground">Rejoue les règles sur toutes les participations validées, sans doublon.</span>
-            </div>
           </div>
 
           <RuleList
@@ -313,20 +335,16 @@ function LoyaltyRulesPage() {
             onDelete={(rule) => remove.mutate(rule)}
           />
 
-          <details className="panel p-4">
-            <summary className="cursor-pointer text-sm font-medium">Types d'activités</summary>
-            <p className="mt-2 text-xs text-muted-foreground">
+          <FoldSection title="Types d'activités" icon={Tags}>
+            <p className="text-xs text-muted-foreground">
               Ajoutez, renommez ou masquez un type : il apparaît aussitôt dans le formulaire de création d'activité et dans les règles ci-dessus. Les activités existantes gardent leur type.
             </p>
-            <div className="mt-3">
-              <ConfigOptionsEditor family="ACTIVITY_TYPE" addPlaceholder="Ex. Balade en forêt" />
-            </div>
-          </details>
+            <ConfigOptionsEditor family="ACTIVITY_TYPE" addPlaceholder="Ex. Balade en forêt" />
+          </FoldSection>
         </TabsContent>
 
         <TabsContent value="rewards" className="space-y-4">
-          <div className="panel space-y-3 p-4">
-            <p className="text-sm font-medium">Nouveau palier</p>
+          <FoldSection title="Nouveau palier" icon={Plus}>
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="space-y-1">
                 <Label htmlFor="tier-label">Libellé</Label>
@@ -345,7 +363,7 @@ function LoyaltyRulesPage() {
             <Button onClick={() => create.mutate()} disabled={create.isPending}>
               <Plus className="mr-2 size-4" /> Ajouter le palier
             </Button>
-          </div>
+          </FoldSection>
           <RuleList
             title="Récompenses & paliers"
             empty="Aucun palier configuré."

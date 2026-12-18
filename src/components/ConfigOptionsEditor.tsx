@@ -1,7 +1,8 @@
 import type { Database } from "@/integrations/supabase/types";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2 } from "lucide-react";
+import { ListOrdered, Plus, Trash2 } from "lucide-react";
+import { FoldSection } from "@/components/FoldSection";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -104,8 +105,7 @@ export function ConfigOptionsEditor({ family, addPlaceholder = "Ex. Référent b
 
   return (
     <div className="space-y-4">
-      <div className="panel space-y-3 p-4">
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Ajouter une option</p>
+      <FoldSection title="Ajouter une option" icon={Plus}>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1">
             <Label htmlFor={`opt-label-${family}`}>Libellé</Label>
@@ -136,9 +136,15 @@ export function ConfigOptionsEditor({ family, addPlaceholder = "Ex. Référent b
         <Button onClick={() => createOption.mutate()} disabled={createOption.isPending}>
           <Plus className="mr-2 size-4" /> Ajouter
         </Button>
-      </div>
+      </FoldSection>
 
-      <div className="panel divide-y divide-border">
+      <FoldSection
+        title="Options de cette liste"
+        icon={ListOrdered}
+        hint={`${(options ?? []).length} option${(options ?? []).length > 1 ? "s" : ""}`}
+        defaultOpen
+        contentClassName="divide-y divide-border p-0!"
+      >
         {(options ?? []).length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">Aucune option dans cette famille.</p>
         ) : (
@@ -193,7 +199,7 @@ export function ConfigOptionsEditor({ family, addPlaceholder = "Ex. Référent b
             </div>
           ))
         )}
-      </div>
+      </FoldSection>
     </div>
   );
 }

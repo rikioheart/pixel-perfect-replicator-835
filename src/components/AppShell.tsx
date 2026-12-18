@@ -182,6 +182,11 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    title: "Conseiller",
+    icon: Sparkles,
+    items: [{ to: "/admin/advisor", label: "Conseiller", icon: Sparkles, audience: "bureau" }],
+  },
+  {
     title: "Paramètres",
     icon: Settings2,
     items: [
@@ -192,7 +197,6 @@ const NAV_GROUPS: NavGroup[] = [
       { to: "/admin/import", label: "Import", icon: UploadCloud, audience: "bureau" },
       { to: "/statistics", label: "Statistiques", icon: BarChart3, audience: "bureau" },
       { to: "/admin/audit", label: "Historique", icon: ScrollText, audience: "bureau" },
-      { to: "/admin/advisor", label: "Conseiller", icon: Sparkles, audience: "bureau" },
     ],
   },
 ];

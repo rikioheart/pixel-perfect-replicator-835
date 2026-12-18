@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { BadgeCheck, ChevronDown, CircleHelp, Search, ShieldCheck } from "lucide-react";
+import { BadgeCheck, Search, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/hooks/useAuth";
@@ -16,7 +16,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { HowItWorks as HowItWorksBox } from "@/components/FoldSection";
 import {
   Select,
   SelectContent,
@@ -451,14 +451,7 @@ function PermissionsPage() {
 
 function HowItWorks() {
   return (
-    <Collapsible className="panel">
-      <CollapsibleTrigger className="group flex w-full items-center justify-between gap-2 p-4 text-left text-sm font-medium">
-        <span className="flex items-center gap-2">
-          <CircleHelp className="size-4 text-primary" /> Comment ça marche ?
-        </span>
-        <ChevronDown className="size-4 transition-transform group-data-[state=open]:rotate-180" />
-      </CollapsibleTrigger>
-      <CollapsibleContent className="space-y-3 border-t border-border px-4 pb-4 pt-3 text-sm text-muted-foreground">
+    <HowItWorksBox>
         <div>
           <p className="font-medium text-foreground">Le principe</p>
           <p>
@@ -509,7 +502,6 @@ function HowItWorks() {
             <li>Chaque changement est daté et attribué dans l'historique.</li>
           </ul>
         </div>
-      </CollapsibleContent>
-    </Collapsible>
+    </HowItWorksBox>
   );
 }

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Search, Settings2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { HowItWorks, HowItWorksPoint } from "@/components/FoldSection";
 import { ConfigOptionsEditor } from "@/components/ConfigOptionsEditor";
 import { useAuth } from "@/hooks/useAuth";
 import { Input } from "@/components/ui/input";
@@ -68,6 +69,26 @@ function SettingsPage() {
 
   return (
     <AppShell title="Paramétrage de l'association" subtitle="Catégories, statuts, niveaux et types, sans réécrire l'application">
+      <div className="mb-4">
+        <HowItWorks>
+          <HowItWorksPoint title="Le principe">
+            Cette page rassemble les listes de choix de la plateforme : catégories, statuts, niveaux,
+            types. Choisissez une famille à gauche ; ses options s'affichent à droite.
+          </HowItWorksPoint>
+          <HowItWorksPoint title="Ce que vous pouvez faire">
+            <ul className="list-disc space-y-1 pl-5">
+              <li>Renommer une option : modifiez son libellé, il s'enregistre quand vous quittez le champ.</li>
+              <li>Changer l'ordre : le plus petit nombre s'affiche en premier dans les listes.</li>
+              <li>Masquer une option : elle n'est plus proposée, mais les fiches qui l'utilisent la gardent.</li>
+              <li>Ajouter une option : dépliez « Ajouter une option ».</li>
+            </ul>
+          </HowItWorksPoint>
+          <HowItWorksPoint title="À savoir">
+            Les options marquées « Système » ne se suppriment pas ; masquez-les si elles ne servent
+            plus. Chaque changement est noté dans « Historique ».
+          </HowItWorksPoint>
+        </HowItWorks>
+      </div>
       <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
         <div className="space-y-3">
           <div className="relative">

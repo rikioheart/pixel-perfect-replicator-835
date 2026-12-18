@@ -6,6 +6,7 @@ import { ChevronRight, Loader2, Search, ShieldCheck, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { withContacts } from "@/lib/profile-columns";
 import { useAuth } from "@/hooks/useAuth";
+import { HowItWorks, HowItWorksPoint } from "@/components/FoldSection";
 import { AppShell } from "@/components/AppShell";
 import { SidePanel } from "@/components/SidePanel";
 import { Badge } from "@/components/ui/badge";
@@ -409,6 +410,28 @@ function RolesPage() {
   return (
     <AppShell title="Rôles & habilitations" subtitle="Qui peut faire quoi dans l'association">
       <div className="space-y-4">
+        <HowItWorks>
+          <HowItWorksPoint title="Le principe">
+            Cherchez un membre, ouvrez sa ligne, puis ajoutez ou retirez ses rôles et ses fonctions.
+            Chaque changement demande une confirmation.
+          </HowItWorksPoint>
+          <HowItWorksPoint title="Rôle, fonction, niveau">
+            <ul className="list-disc space-y-1 pl-5">
+              <li>Le rôle donne des droits dans toute l'association. Le détail de chaque rôle se règle dans « Permissions ».</li>
+              <li>La fonction dit la place de la personne (Présidente, Trésorier, Bénévole…). Elle ne donne aucun droit à elle seule.</li>
+              <li>Coordinateur et référent se décident projet par projet, depuis la fiche du projet.</li>
+              <li>Les niveaux d'accès et d'implication décrivent la personne ; leurs libellés se modifient dans « Paramétrage ».</li>
+            </ul>
+          </HowItWorksPoint>
+          <HowItWorksPoint title="Les garde-fous">
+            <ul className="list-disc space-y-1 pl-5">
+              <li>Personne ne s'attribue un rôle à soi-même, ni ne retire son propre rôle Bureau.</li>
+              <li>Le dernier membre du Bureau garde toujours son rôle.</li>
+              <li>Chaque changement est daté et attribué dans « Historique ».</li>
+            </ul>
+          </HowItWorksPoint>
+        </HowItWorks>
+
         <div className="panel flex flex-col gap-3 p-4 lg:flex-row lg:items-center">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
