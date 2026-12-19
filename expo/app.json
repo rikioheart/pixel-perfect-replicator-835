@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "LVDC Projet Collaboratif",
+    "slug": "p86983c1e978f4337bb43b90ca943282a",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "scheme": "p86983c1e978f4337bb43b90ca943282a",
+    "platforms": ["ios", "android", "web"],
+    "ios": {
+      "supportsTablet": false,
+      "requireFullScreen": true,
+      "bundleIdentifier": "app.lvdcprojetcollaboratif.w9x6zg"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "./plugins/lovable-android-min-sdk",
+      "expo-router",
+      "expo-asset",
+      "expo-status-bar",
+      "expo-web-browser",
+      "expo-image",
+      "expo-font"
+    ],
+    "android": {
+      "package": "app.lvdcprojetcollaboratif.w9x6zg"
+    }
+  }
+}
