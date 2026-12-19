@@ -67,3 +67,29 @@ describe("droits de traitement des remboursements", () => {
     expect(allowedReimbursementActions("PAID", "a", "b", all)).toEqual([]);
   });
 });
+
+import { canLinkLedgerEntry, ledgerLinkFor, ledgerTaskChoices } from "./finance-status";
+
+describe("rattachement d'une écriture du grand livre", () => {
+  const tasks = [{ id: "t1", project_id: "p1" }, { id: "t2", project_id: null }, { id: "t3", project_id: "p2" }];
+  it("le lien se pose une fois l'écriture réglée", () => {
+    expect(canLinkLedgerEntry("PAYE")).toBe(true);
+    expect(canLinkLedgerEntry("RECU")).toBe(true);
+    expect(canLinkLedgerEntry("A_PAYER")).toBe(false);
+    expect(canLinkLedgerEntry("ANNULE")).toBe(false);
+  });
+  it("le lien reste facultatif : rien de choisi, rien d'enregistré", () => {
+    expect(ledgerLinkFor("", "", tasks)).toEqual({ task_id: null, project_id: null });
+  });
+  it("une tâche de projet entraîne son projet", () => {
+    expect(ledgerLinkFor("t1", "", tasks)).toEqual({ task_id: "t1", project_id: "p1" });
+    expect(ledgerLinkFor("t1", "p2", tasks)).toEqual({ task_id: "t1", project_id: "p1" });
+  });
+  it("une tâche hors projet garde le projet choisi à part", () => {
+    expect(ledgerLinkFor("t2", "p2", tasks)).toEqual({ task_id: "t2", project_id: "p2" });
+  });
+  it("un projet choisi ne propose que ses tâches", () => {
+    expect(ledgerTaskChoices(tasks, "p1").map((t) => t.id)).toEqual(["t1"]);
+    expect(ledgerTaskChoices(tasks, "").length).toBe(3);
+  });
+});

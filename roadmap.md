@@ -36,5 +36,6 @@
 - [x] (fait le 17/12, accord du Bureau) 44 alertes « adhésion à valider » orphelines d'anciens comptes d'essai supprimées, nettoyage tracé
 
 - [x] Réponses Bureau 18/12 : responsable actif hors équipe lit et modifie sa communication ; 11 contrôles API, ordinateur/téléphone, nettoyage tracé. Droits de l’équipe conservés.
-- [ ] Paiements : préciser le rattachement après « payé » (attend la réponse du Bureau)
+- [x] (fait le 19/12, réponse du Bureau : lien facultatif ; essayé écran ordinateur + téléphone et API, nettoyage tracé) Grand livre : une écriture réglée (payée, reçue ou transmise) peut être rattachée par le Bureau à un projet ou une tâche ; une tâche de projet entraîne son projet
+- [ ] Application iPhone/Android (demande du 19/12, annulée en cours) : seule la base vide existe dans `expo/` ; à reprendre sur demande, mêmes comptes et données que la plateforme
 - [x] Paramètres : aucune liste des valideurs ; aides approuvées ; nouveaux dépliants seulement Paramètres

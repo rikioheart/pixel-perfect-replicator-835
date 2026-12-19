@@ -16,6 +16,8 @@ import { LEDGER_CATEGORIES, categoryLabel } from "@/lib/annual-accounts";
 import { AccountingSplitsPanel } from "@/components/AccountingSplitsPanel";
 import { humanizeError } from "@/lib/user-messages";
 import { InlineLoading } from "@/components/LoadingState";
+import { LedgerEntryLink } from "@/components/LedgerEntryLink";
+import { canLinkLedgerEntry } from "@/lib/finance-status";
 
 const TITLE = "Comptabilité & Grand livre";
 
@@ -52,7 +54,7 @@ function Page() {
     enabled: rights.viewGlobal,
     queryFn: async () => {
       const { data, error } = await supabase.from("finance_entries")
-        .select("*, people(display_name, first_name, last_name), projects(title), activities(title)")
+        .select("*, people(display_name, first_name, last_name), projects(title), tasks(title), activities(title)")
         .order("entry_date", { ascending: false }).limit(1000);
       if (error) throw error;
       return data;
@@ -215,7 +217,9 @@ function Page() {
                   <td className="px-3 py-2">{e.direction === "RECETTE" ? "Recette" : "Dépense"}</td>
                   <td className="px-3 py-2">{categoryLabel(e.category)}</td>
                   <td className="px-3 py-2 font-semibold">{Number(e.amount).toFixed(2)} €</td>
-                  <td className="px-3 py-2">{rows[i]?.personne || rows[i]?.projet || rows[i]?.activite || e.description || "—"}</td>
+                  <td className="px-3 py-2">{rows[i]?.personne || rows[i]?.projet || rows[i]?.activite || e.description || "—"}
+                    {rows[i]?.personne && (rows[i]?.projet || rows[i]?.tache) || rows[i]?.tache ? <span className="block text-xs text-muted-foreground">{[rows[i]?.personne && rows[i]?.projet ? `Projet : ${rows[i]?.projet}` : "", rows[i]?.tache ? `Tâche : ${rows[i]?.tache}` : ""].filter(Boolean).join(" · ")}</span> : null}
+                    {rights.update && canLinkLedgerEntry(e.status) ? <LedgerEntryLink entry={{ id: e.id, project_id: e.project_id, task_id: e.task_id, label: e.description || categoryLabel(e.category) }} onSaved={refresh} /> : null}</td>
                   <td className="px-3 py-2">
                     <select aria-label="Statut" disabled={!rights.update} className="h-9 rounded-md border border-input bg-background px-2" value={e.status} onChange={(ev) => setStatus.mutate({ id: e.id, status: ev.target.value })}>
                       {Object.entries(STATUS_FR).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>

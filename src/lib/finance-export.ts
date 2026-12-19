@@ -1,12 +1,12 @@
 /** Export comptable simple : colonnes documentées, aucun plan comptable imposé. */
-export const EXPORT_COLUMNS = ["date", "type", "categorie", "montant", "personne", "projet", "activite", "reference", "justificatif", "statut", "mode_paiement", "note"] as const;
+export const EXPORT_COLUMNS = ["date", "type", "categorie", "montant", "personne", "projet", "tache", "activite", "reference", "justificatif", "statut", "mode_paiement", "note"] as const;
 export type ExportRow = Record<(typeof EXPORT_COLUMNS)[number], string>;
 
 type Entry = {
   entry_date: string; direction: string; category: string; amount: number | string; status: string;
   external_ref?: string | null; receipt_url?: string | null; payment_method?: string | null; internal_note?: string | null; description?: string | null;
   people?: { display_name?: string | null; first_name?: string | null; last_name?: string | null } | null;
-  projects?: { title?: string | null } | null; activities?: { title?: string | null } | null;
+  projects?: { title?: string | null } | null; tasks?: { title?: string | null } | null; activities?: { title?: string | null } | null;
 };
 
 export function buildRows(entries: Entry[]): ExportRow[] {
@@ -17,6 +17,7 @@ export function buildRows(entries: Entry[]): ExportRow[] {
     montant: Number(e.amount).toFixed(2).replace(".", ","),
     personne: e.people ? (e.people.display_name || [e.people.first_name, e.people.last_name].filter(Boolean).join(" ")) ?? "" : "",
     projet: e.projects?.title ?? "",
+    tache: e.tasks?.title ?? "",
     activite: e.activities?.title ?? "",
     reference: e.external_ref ?? "",
     justificatif: e.receipt_url ?? "",

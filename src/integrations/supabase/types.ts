@@ -1658,6 +1658,7 @@ export type Database = {
           reimbursement_id: string | null
           reservation_id: string | null
           status: string
+          task_id: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -1682,6 +1683,7 @@ export type Database = {
           reimbursement_id?: string | null
           reservation_id?: string | null
           status?: string
+          task_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -1705,6 +1707,7 @@ export type Database = {
           reimbursement_id?: string | null
           reservation_id?: string | null
           status?: string
+          task_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -1748,6 +1751,13 @@ export type Database = {
             columns: ["reservation_id"]
             isOneToOne: false
             referencedRelation: "terrain_reservations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_entries_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
             referencedColumns: ["id"]
           },
         ]

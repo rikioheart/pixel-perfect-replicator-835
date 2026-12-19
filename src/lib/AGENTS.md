@@ -67,3 +67,4 @@
 - Textes modifiables par le Bureau (charte, titres des pages de Ressources) : config_options, family PAGE_TEXT (code charter ou heading:<chemin>), lus via charter-text.ts / page-headings.ts avec repli sur les textes du code. Pourquoi : pas de nouvelle table, RLS existante (écriture Bureau).
 
 - Communication responsible access: owner_id grants active members access to that communication only; existing project-team rights remain. Non-Bureau owners cannot reassign, change external context, validate or publish; notifications open /admin/communication. Why: responsibility does not grant project or Bureau access.
+- Grand livre → tâche/projet : finance_entries.task_id facultatif, proposé par l'interface seulement sur une écriture réglée (canLinkLedgerEntry) ; le déclencheur a_link_task_project reprend le projet de la tâche avant le verrou budgétaire. Pourquoi : lien facultatif posé par le Bureau après paiement, sans contradiction entre tâche et projet.

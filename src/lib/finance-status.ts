@@ -101,3 +101,18 @@ export function financeErrorMessage(raw: string | undefined | null): string {
   if (/row-level security|permission denied/i.test(msg)) return "Action refusée : ce droit ne vous est pas attribué.";
   return "Mise à jour refusée. Actualisez la page.";
 }
+
+/** Une écriture du grand livre se rattache à une tâche ou un projet une fois réglée (payée, reçue ou transmise) ; le lien reste facultatif. */
+const SETTLED_LEDGER_STATUSES = ["PAYE", "RECU", "TRANSMIS"];
+export function canLinkLedgerEntry(status: string | null | undefined): boolean {
+  return SETTLED_LEDGER_STATUSES.includes(status ?? "");
+}
+/** Tâches proposées pour un rattachement : toutes sans projet choisi, sinon celles du projet. */
+export function ledgerTaskChoices<T extends { project_id: string | null }>(tasks: T[], projectId: string | null | undefined): T[] {
+  return projectId ? tasks.filter((t) => t.project_id === projectId) : tasks;
+}
+/** Choisir une tâche de projet entraîne ce projet (même règle que la base). */
+export function ledgerLinkFor(taskId: string, projectId: string, tasks: { id: string; project_id: string | null }[]): { task_id: string | null; project_id: string | null } {
+  const task = tasks.find((t) => t.id === taskId);
+  return { task_id: task ? task.id : null, project_id: task?.project_id ?? (projectId || null) };
+}

@@ -771,6 +771,13 @@
       "when": 1797609870332,
       "tag": "0109_communication_responsible_policy_plan",
       "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1797709875000,
+      "tag": "0110_finance_entry_task_link",
+      "breakpoints": true
     }
   ]
 }
