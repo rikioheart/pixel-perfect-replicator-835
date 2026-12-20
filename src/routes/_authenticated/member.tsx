@@ -26,6 +26,7 @@ import { useHouseholdDogNames } from "@/components/WelcomeGreeting";
 import { CollectiveProgress } from "@/components/CollectiveProgress";
 import { taskProgress } from "@/lib/archives";
 import { milestoneSummary } from "@/lib/project-followup";
+import { BureauObjectives } from "@/components/BureauObjectives";
 
 export const Route = createFileRoute("/_authenticated/member")({
   head: () => ({
@@ -153,6 +154,9 @@ function MemberDashboard() {
         {user ? <MyDogHome userId={user.id} hideWhenEmpty={!particulier || firstSteps.state.visible} /> : null}
 
         <CoordinatorInbox userId={user?.id} />
+
+        {/* Objectifs SMART par fonction : Bureau seulement (la base refuse toute autre lecture). */}
+        {isBureau ? <BureauObjectives /> : null}
 
         <div className={`grid gap-4 sm:grid-cols-2 ${showProfileCard ? "xl:grid-cols-3" : ""}`}>
           <LoyaltyCardMini />

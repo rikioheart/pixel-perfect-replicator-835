@@ -39,3 +39,4 @@
 - [x] (fait le 19/12, réponse du Bureau : lien facultatif ; essayé écran ordinateur + téléphone et API, nettoyage tracé) Grand livre : une écriture réglée (payée, reçue ou transmise) peut être rattachée par le Bureau à un projet ou une tâche ; une tâche de projet entraîne son projet
 - [ ] Application iPhone/Android (demande du 19/12, annulée en cours) : seule la base vide existe dans `expo/` ; à reprendre sur demande, mêmes comptes et données que la plateforme
 - [x] Paramètres : aucune liste des valideurs ; aides approuvées ; nouveaux dépliants seulement Paramètres
+- [x] (fait le 20/12, essayé écran ordinateur + téléphone et droits API, nettoyage tracé) Objectifs SMART du Bureau par fonction sur l'accueil : liste / kanban, liens vers projets, tâches, activités, événements, formations ; Bureau seulement

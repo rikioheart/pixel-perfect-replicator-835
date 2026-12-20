@@ -713,6 +713,109 @@ export type Database = {
           },
         ]
       }
+      bureau_objective_links: {
+        Row: {
+          created_at: string
+          created_by: string
+          entity_id: string
+          entity_type: string
+          id: string
+          objective_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string
+          entity_id: string
+          entity_type: string
+          id?: string
+          objective_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          entity_id?: string
+          entity_type?: string
+          id?: string
+          objective_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bureau_objective_links_objective_id_fkey"
+            columns: ["objective_id"]
+            isOneToOne: false
+            referencedRelation: "bureau_objectives"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bureau_objectives: {
+        Row: {
+          achievable: string
+          bureau_function: string
+          created_at: string
+          created_by: string
+          due_date: string | null
+          id: string
+          measurable: string
+          owner_id: string | null
+          progress_percent: number
+          relevant: string
+          specific: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          achievable?: string
+          bureau_function: string
+          created_at?: string
+          created_by?: string
+          due_date?: string | null
+          id?: string
+          measurable?: string
+          owner_id?: string | null
+          progress_percent?: number
+          relevant?: string
+          specific?: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          achievable?: string
+          bureau_function?: string
+          created_at?: string
+          created_by?: string
+          due_date?: string | null
+          id?: string
+          measurable?: string
+          owner_id?: string | null
+          progress_percent?: number
+          relevant?: string
+          specific?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bureau_objectives_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bureau_objectives_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "public_professionals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       calendar_feeds: {
         Row: {
           created_at: string

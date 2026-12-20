@@ -778,6 +778,13 @@
       "when": 1797709875000,
       "tag": "0110_finance_entry_task_link",
       "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1797757638925,
+      "tag": "0111_bureau_smart_objectives",
+      "breakpoints": true
     }
   ]
 }
