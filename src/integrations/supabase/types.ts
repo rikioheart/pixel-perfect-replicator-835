@@ -755,6 +755,8 @@ export type Database = {
           bureau_function: string
           created_at: string
           created_by: string
+          declared_at: string | null
+          declared_by: string | null
           due_date: string | null
           id: string
           measurable: string
@@ -765,6 +767,8 @@ export type Database = {
           status: string
           title: string
           updated_at: string
+          validated_at: string | null
+          validated_by: string | null
         }
         ComputedFields: never
         Insert: {
@@ -772,6 +776,8 @@ export type Database = {
           bureau_function: string
           created_at?: string
           created_by?: string
+          declared_at?: string | null
+          declared_by?: string | null
           due_date?: string | null
           id?: string
           measurable?: string
@@ -782,12 +788,16 @@ export type Database = {
           status?: string
           title: string
           updated_at?: string
+          validated_at?: string | null
+          validated_by?: string | null
         }
         Update: {
           achievable?: string
           bureau_function?: string
           created_at?: string
           created_by?: string
+          declared_at?: string | null
+          declared_by?: string | null
           due_date?: string | null
           id?: string
           measurable?: string
@@ -798,8 +808,24 @@ export type Database = {
           status?: string
           title?: string
           updated_at?: string
+          validated_at?: string | null
+          validated_by?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "bureau_objectives_declared_by_fkey"
+            columns: ["declared_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bureau_objectives_declared_by_fkey"
+            columns: ["declared_by"]
+            isOneToOne: false
+            referencedRelation: "public_professionals"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "bureau_objectives_owner_id_fkey"
             columns: ["owner_id"]
@@ -810,6 +836,20 @@ export type Database = {
           {
             foreignKeyName: "bureau_objectives_owner_id_fkey"
             columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "public_professionals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bureau_objectives_validated_by_fkey"
+            columns: ["validated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bureau_objectives_validated_by_fkey"
+            columns: ["validated_by"]
             isOneToOne: false
             referencedRelation: "public_professionals"
             referencedColumns: ["id"]
@@ -5433,6 +5473,10 @@ export type Database = {
         Args: { _dog_id: string; _user_id: string }
         Returns: boolean
       }
+      can_manage_bureau_objective: {
+        Args: { _function: string }
+        Returns: boolean
+      }
       can_manage_dog: {
         Args: { _dog_id: string; _user_id: string }
         Returns: boolean
@@ -5537,6 +5581,7 @@ export type Database = {
         Args: { _id: string; _type: string; _user_id: string }
         Returns: boolean
       }
+      confirm_bureau_objective: { Args: { _id: string }; Returns: undefined }
       create_delegation: {
         Args: {
           _code: string
@@ -5739,6 +5784,10 @@ export type Database = {
       my_account_deletion_check: {
         Args: Record<PropertyKey, never>
         Returns: Json
+      }
+      my_bureau_objective_functions: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
       }
       my_pass_access: { Args: Record<PropertyKey, never>; Returns: Json }
       my_permission_codes: {

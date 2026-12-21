@@ -40,3 +40,4 @@
 - [ ] Application iPhone/Android (demande du 19/12, annulée en cours) : seule la base vide existe dans `expo/` ; à reprendre sur demande, mêmes comptes et données que la plateforme
 - [x] Paramètres : aucune liste des valideurs ; aides approuvées ; nouveaux dépliants seulement Paramètres
 - [x] (fait le 20/12, essayé écran ordinateur + téléphone et droits API, nettoyage tracé) Objectifs SMART du Bureau par fonction sur l'accueil : liste / kanban, liens vers projets, tâches, activités, événements, formations ; Bureau seulement
+- [x] (fait le 21/12, essayé écran ordinateur + téléphone et droits API 37 contrôles, nettoyage tracé) Objectifs du Bureau : droits par fonction (président et fondateurs sur tout), « atteint » après confirmation d'un autre membre du Bureau, textes SMART relus

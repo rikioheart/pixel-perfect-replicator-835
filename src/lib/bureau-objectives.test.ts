@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { diffObjectiveLinks, isObjectiveLate, objectiveFunctionFor, objectiveProgress, smartMissing } from "./bureau-objectives";
+import {
+  canConfirmObjective, canManageObjective, diffObjectiveLinks, isObjectiveLate, objectiveFunctionFor, objectiveProgress,
+  selectableObjectiveStatuses, smartMissing,
+} from "./bureau-objectives";
 
 const full = { specific: "a", measurable: "b", achievable: "c", relevant: "d", due_date: "2027-06-01" };
 
@@ -51,5 +54,30 @@ describe("liens d'un objectif", () => {
     ]);
     expect(out.toAdd).toEqual([{ entity_type: "activity", entity_id: "a1" }]);
     expect(out.toRemove.map((l) => l.id)).toEqual(["2"]);
+  });
+});
+
+describe("droits par fonction et validation à deux", () => {
+  it("un représentant n'agit pas sur les objectifs du trésorier", () => {
+    expect(canManageObjective(["REPRESENTANTS"], "TRESORERIE")).toBe(false);
+    expect(canManageObjective(["REPRESENTANTS"], "REPRESENTANTS")).toBe(true);
+  });
+  it("président et fondateurs agissent sur toutes les fonctions", () => {
+    const all = ["PRESIDENCE", "TRESORERIE", "SECRETARIAT", "REPRESENTANTS"];
+    expect(all.every((f) => canManageObjective(all, f))).toBe(true);
+  });
+  it("personne ne confirme sa propre déclaration, un autre membre du Bureau le peut", () => {
+    const o = { status: "TO_CONFIRM", declared_by: "moi" };
+    expect(canConfirmObjective(o, "moi")).toBe(false);
+    expect(canConfirmObjective(o, "autre")).toBe(true);
+    expect(canConfirmObjective({ status: "IN_PROGRESS", declared_by: null }, "autre")).toBe(false);
+  });
+  it("« Atteint » ne se choisit pas directement", () => {
+    expect(selectableObjectiveStatuses("IN_PROGRESS").map(([c]) => c)).toEqual(["TODO", "IN_PROGRESS", "TO_CONFIRM", "PAUSED"]);
+    expect(selectableObjectiveStatuses("DONE").map(([c]) => c)).toContain("DONE");
+  });
+  it("un objectif déclaré réalisé vaut 100 % et n'est plus en retard", () => {
+    expect(objectiveProgress("TO_CONFIRM", 40)).toBe(100);
+    expect(isObjectiveLate({ due_date: "2026-12-01", status: "TO_CONFIRM" }, "2026-12-20")).toBe(false);
   });
 });

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarClock, Pencil, Target, X } from "lucide-react";
+import { CalendarClock, Eye, Pencil, Target, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -24,10 +24,13 @@ import {
   OBJECTIVE_STATUSES,
   OBJECTIVE_STATUS_LABEL,
   SMART_CRITERIA,
+  canConfirmObjective,
+  canManageObjective,
   diffObjectiveLinks,
   isObjectiveLate,
   objectiveFunctionFor,
   objectiveProgress,
+  selectableObjectiveStatuses,
   smartMissing,
   type ObjectiveLink,
   type ObjectiveLinkType,
@@ -45,15 +48,28 @@ type Objective = {
   status: string;
   progress_percent: number;
   owner_id: string | null;
+  declared_by: string | null;
+  declared_at: string | null;
+  validated_by: string | null;
+  validated_at: string | null;
 };
+
+/** Refus de la base, dits simplement : droit de la fonction, ou règle de validation à deux (message déjà rédigé). */
+function explainObjectiveError(error: { message?: string; code?: string } | null | undefined): string {
+  if (error?.code === "P0001" && error.message) return error.message;
+  if (!error || error.code === "42501" || /row-level security/i.test(error.message ?? "")) {
+    return "Cet objectif relève d'une autre fonction du Bureau : seule cette fonction, la présidence ou un membre fondateur peut le modifier.";
+  }
+  return explainDbError(error);
+}
 type SavedLink = ObjectiveLink & { id: string; objective_id: string };
 type Option = { id: string; title: string };
 type Person = { id: string; name: string };
 
 const selectCls = "h-10 w-full rounded-md border border-input bg-background px-2 text-sm";
-const COLUMNS = "id,bureau_function,title,specific,measurable,achievable,relevant,due_date,status,progress_percent,owner_id";
+const COLUMNS = "id,bureau_function,title,specific,measurable,achievable,relevant,due_date,status,progress_percent,owner_id,declared_by,declared_at,validated_by,validated_at";
 
-/** Objectifs SMART du Bureau, par fonction : visibles et modifiables par le Bureau seulement (règles de la base). */
+/** Objectifs SMART du Bureau : tout le Bureau les voit, chaque fonction tient les siens, un autre membre confirme (règles de la base). */
 export function BureauObjectives() {
   const { user, isBureau } = useAuth();
   const queryClient = useQueryClient();
@@ -100,6 +116,11 @@ export function BureauObjectives() {
       };
     },
   });
+  const { data: manageable = [] } = useQuery({
+    queryKey: ["bureau-objective-functions", user?.id],
+    enabled,
+    queryFn: async () => ((await supabase.rpc("my_bureau_objective_functions")).data ?? []) as string[],
+  });
   const { data: myFunctions = [] } = useQuery({
     queryKey: ["my-association-functions", user?.id],
     enabled,
@@ -117,8 +138,27 @@ export function BureauObjectives() {
   const titleOf = (l: ObjectiveLink) => (options?.[l.entity_type as ObjectiveLinkType] ?? []).find((o) => o.id === l.entity_id)?.title ?? null;
   const openNew = () => { setEditing(null); setPanelOpen(true); };
   const openEdit = (o: Objective) => { setEditing(o); setPanelOpen(true); };
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["bureau-objectives"] });
+  const confirm = async (o: Objective) => {
+    const { error } = await supabase.rpc("confirm_bureau_objective", { _id: o.id });
+    if (error) { toast.error(explainObjectiveError(error)); return; }
+    toast.success("Objectif confirmé : il est maintenant atteint.");
+    void refresh();
+  };
+  const suggested = objectiveFunctionFor(myFunctions);
+  const defaultFunction =
+    filter !== "ALL" && canManageObjective(manageable, filter) ? filter
+    : canManageObjective(manageable, suggested) ? suggested
+    : manageable[0] ?? suggested;
+  const canCreate = manageable.length > 0;
   const card = (o: Objective, compact = false) => (
-    <ObjectiveCard key={o.id} objective={o} links={linksOf(o.id)} titleOf={titleOf} owner={ownerName(o.owner_id)} compact={compact} onEdit={() => openEdit(o)} />
+    <ObjectiveCard
+      key={o.id} objective={o} links={linksOf(o.id)} titleOf={titleOf} owner={ownerName(o.owner_id)} compact={compact}
+      canManage={canManageObjective(manageable, o.bureau_function)}
+      canConfirm={canConfirmObjective(o, user?.id)}
+      declaredBy={ownerName(o.declared_by)} validatedBy={ownerName(o.validated_by)}
+      onEdit={() => openEdit(o)} onConfirm={() => confirm(o)}
+    />
   );
 
   return (
@@ -129,10 +169,11 @@ export function BureauObjectives() {
             <Target className="size-4 shrink-0 text-primary" aria-hidden />Objectifs du Bureau
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            Un cap par fonction, formulé en cinq critères : Spécifique, Mesurable, Atteignable, Réaliste, Temporel. Visible par le Bureau seulement.
+            Tout le Bureau voit les objectifs ; chaque fonction tient les siens, la présidence et les membres fondateurs peuvent agir sur tous.
+            Un objectif devient « atteint » quand un autre membre du Bureau le confirme.
           </p>
         </div>
-        <Button size="sm" onClick={openNew}>Nouvel objectif</Button>
+        {canCreate ? <Button size="sm" onClick={openNew}>Nouvel objectif</Button> : null}
       </div>
 
       <div className="mt-4 max-w-xs">
@@ -150,8 +191,10 @@ export function BureauObjectives() {
           <EmptyState
             art="none"
             title="Aucun objectif pour le moment"
-            message="Posez un premier cap pour votre fonction : quelques lignes suffisent, vous pourrez le préciser ensuite."
-            action={<Button size="sm" variant="outline" onClick={openNew}>Formuler un objectif</Button>}
+            message={canCreate
+              ? "Posez un premier cap pour votre fonction : quelques lignes suffisent, vous pourrez le préciser ensuite."
+              : "Les objectifs sont posés par chaque fonction du Bureau. Vous les verrez ici et pourrez confirmer ceux qui sont réalisés."}
+            {...(canCreate ? { action: <Button size="sm" variant="outline" onClick={openNew}>Formuler un objectif</Button> } : {})}
           />
         </div>
       ) : (
@@ -176,7 +219,7 @@ export function BureauObjectives() {
           </TabsContent>
 
           <TabsContent value="KANBAN">
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
               {OBJECTIVE_STATUSES.map(([status, label]) => {
                 const rows = shown.filter((o) => o.status === status);
                 return (
@@ -196,18 +239,24 @@ export function BureauObjectives() {
         onOpenChange={setPanelOpen}
         objective={editing}
         savedLinks={editing ? linksOf(editing.id) : []}
-        defaultFunction={filter !== "ALL" ? filter : objectiveFunctionFor(myFunctions)}
+        defaultFunction={defaultFunction}
+        manageable={manageable}
         options={options}
         people={data?.people ?? []}
-        onSaved={() => queryClient.invalidateQueries({ queryKey: ["bureau-objectives"] })}
+        onSaved={refresh}
       />
     </section>
   );
 }
 
 function ObjectiveCard({
-  objective: o, links, titleOf, owner, compact, onEdit,
+  objective: o, links, titleOf, owner, compact, canManage, canConfirm, declaredBy, validatedBy, onEdit, onConfirm,
 }: {
+  canManage: boolean;
+  canConfirm: boolean;
+  declaredBy: string | null;
+  validatedBy: string | null;
+  onConfirm: () => Promise<void>;
   objective: Objective;
   links: SavedLink[];
   titleOf: (l: ObjectiveLink) => string | null;
@@ -215,6 +264,7 @@ function ObjectiveCard({
   compact: boolean;
   onEdit: () => void;
 }) {
+  const [confirming, setConfirming] = useState(false);
   const missing = smartMissing(o);
   const late = isObjectiveLate(o, new Date().toISOString().slice(0, 10));
   const progress = objectiveProgress(o.status, o.progress_percent);
@@ -231,8 +281,9 @@ function ObjectiveCard({
             {o.due_date ? formatDate(o.due_date) : "Sans échéance"}
           </p>
         </div>
-        <Button size="icon" variant="ghost" className="size-9 shrink-0" onClick={onEdit} aria-label={`Modifier l'objectif ${o.title}`}>
-          <Pencil className="size-4" aria-hidden />
+        <Button size="icon" variant="ghost" className="size-9 shrink-0" onClick={onEdit}
+          aria-label={`${canManage ? "Modifier" : "Consulter"} l'objectif ${o.title}`}>
+          {canManage ? <Pencil className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
         </Button>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -246,6 +297,25 @@ function ObjectiveCard({
         <Progress value={progress} className="h-2" aria-label={`Avancement de ${o.title}`} />
         <span className="shrink-0 text-xs text-muted-foreground">{progress} %</span>
       </div>
+      {o.status === "TO_CONFIRM" ? (
+        <div className="mt-2 rounded-md border border-border bg-muted/40 p-2 text-xs">
+          <p>
+            Déclaré réalisé{declaredBy ? ` par ${declaredBy}` : ""}{o.declared_at ? ` le ${formatDate(o.declared_at)}` : ""}.{" "}
+            {canConfirm ? "Votre confirmation le rendra atteint." : "Un autre membre du Bureau doit le confirmer."}
+          </p>
+          {canConfirm ? (
+            <Button size="sm" className="mt-2" disabled={confirming}
+              onClick={async () => { setConfirming(true); await onConfirm(); setConfirming(false); }}>
+              Confirmer que l'objectif est atteint
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      {o.status === "DONE" && o.validated_at ? (
+        <p className="mt-2 text-xs text-muted-foreground">
+          Confirmé{validatedBy ? ` par ${validatedBy}` : ""} le {formatDate(o.validated_at)}.
+        </p>
+      ) : null}
       {!compact && o.measurable.trim() ? <p className="mt-2 text-xs text-muted-foreground"><span className="font-medium text-foreground">Mesure : </span>{o.measurable}</p> : null}
       {named.length > 0 ? (
         <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs">
@@ -278,8 +348,9 @@ const emptyForm = (fn: string) => ({
 });
 
 function ObjectivePanel({
-  open, onOpenChange, objective, savedLinks, defaultFunction, options, people, onSaved,
+  open, onOpenChange, objective, savedLinks, defaultFunction, manageable, options, people, onSaved,
 }: {
+  manageable: string[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   objective: Objective | null;
@@ -338,10 +409,10 @@ function ObjectivePanel({
     let id = objective?.id ?? null;
     if (id) {
       const { data, error } = await supabase.from("bureau_objectives").update(row).eq("id", id).select("id");
-      if (error || !data?.length) { setSaving(false); toast.error(explainDbError(error)); return; }
+      if (error || !data?.length) { setSaving(false); toast.error(explainObjectiveError(error)); return; }
     } else {
       const { data, error } = await supabase.from("bureau_objectives").insert(row).select("id").single();
-      if (error || !data) { setSaving(false); toast.error(explainDbError(error)); return; }
+      if (error || !data) { setSaving(false); toast.error(explainObjectiveError(error)); return; }
       id = data.id;
     }
     const { toAdd, toRemove } = diffObjectiveLinks(savedLinks, links);
@@ -358,7 +429,9 @@ function ObjectivePanel({
     setSaving(false);
     onSaved();
     if (linkError) { toast.error("L'objectif est enregistré, mais ses liens n'ont pas tous pu l'être. Réessayez dans un instant."); return; }
-    toast.success("Objectif enregistré.");
+    toast.success(form.status === "TO_CONFIRM" && objective?.status !== "TO_CONFIRM"
+      ? "Objectif déclaré réalisé : les autres membres du Bureau sont prévenus pour le confirmer."
+      : "Objectif enregistré.");
     onOpenChange(false);
   };
 
@@ -367,26 +440,30 @@ function ObjectivePanel({
     setSaving(true);
     const { data, error } = await supabase.from("bureau_objectives").delete().eq("id", objective.id).select("id");
     setSaving(false);
-    if (error || !data?.length) { toast.error(explainDbError(error)); return; }
+    if (error || !data?.length) { toast.error(explainObjectiveError(error)); return; }
     onSaved();
     toast.success("Objectif supprimé.");
     onOpenChange(false);
   };
 
   const set = (patch: Partial<typeof form>) => setForm({ ...form, ...patch });
+  const readOnly = objective ? !canManageObjective(manageable, objective.bureau_function) : false;
+  const functionChoices = OBJECTIVE_FUNCTIONS.filter(([k]) => canManageObjective(manageable, k) || k === form.bureau_function);
 
   return (
     <SidePanel
       open={open}
       onOpenChange={onOpenChange}
-      title={objective ? "Modifier l'objectif" : "Nouvel objectif"}
-      description="Un objectif SMART se précise pas à pas : seul le titre est obligatoire."
+      title={readOnly ? "Objectif" : objective ? "Modifier l'objectif" : "Nouvel objectif"}
+      description={readOnly
+        ? `Cet objectif est tenu par la fonction « ${OBJECTIVE_FUNCTION_LABEL[form.bureau_function] ?? form.bureau_function} » : vous pouvez le consulter.`
+        : "Un objectif SMART se précise pas à pas : seul le titre est obligatoire."}
     >
-      <div className="space-y-4">
+      <fieldset disabled={readOnly} className="min-w-0 space-y-4">
         <div>
           <Label htmlFor="bo-fn">Fonction</Label>
           <select id="bo-fn" className={selectCls} value={form.bureau_function} onChange={(e) => set({ bureau_function: e.target.value })}>
-            {OBJECTIVE_FUNCTIONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            {functionChoices.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
         </div>
         <div>
@@ -412,8 +489,8 @@ function ObjectivePanel({
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="min-w-0">
             <Label htmlFor="bo-status">État</Label>
-            <select id="bo-status" className={selectCls} value={form.status} onChange={(e) => set({ status: e.target.value })}>
-              {OBJECTIVE_STATUSES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            <select id="bo-status" className={selectCls} aria-describedby="bo-status-hint" value={form.status} onChange={(e) => set({ status: e.target.value })}>
+              {selectableObjectiveStatuses(objective?.status ?? "TODO").map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
           </div>
           <div className="min-w-0">
@@ -421,10 +498,13 @@ function ObjectivePanel({
             <Input id="bo-progress" type="number" min={0} max={100} step={5} value={form.progress_percent} onChange={(e) => set({ progress_percent: e.target.value })} />
           </div>
         </div>
+        <p id="bo-status-hint" className="text-xs text-muted-foreground">
+          Quand l'objectif est réalisé, choisissez « Réalisé — à faire confirmer » : il devient « atteint » dès qu'un autre membre du Bureau le confirme.
+        </p>
         <div>
           <Label htmlFor="bo-owner">Responsable (facultatif)</Label>
           <select id="bo-owner" className={selectCls} value={form.owner_id} onChange={(e) => set({ owner_id: e.target.value })}>
-            <option value="">Personne en particulier</option>
+            <option value="">Aucun responsable désigné</option>
             {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </div>
@@ -463,8 +543,8 @@ function ObjectivePanel({
           <p className="mt-2 text-xs text-muted-foreground">Les fiches reliées gardent leurs propres droits d'accès.</p>
         </fieldset>
 
-        <Button className="w-full" onClick={save} disabled={saving}>Enregistrer</Button>
-        {objective ? (
+        {readOnly ? null : <Button className="w-full" onClick={save} disabled={saving}>Enregistrer</Button>}
+        {objective && !readOnly ? (
           confirmDelete ? (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border p-3 text-sm">
               <span>Supprimer cet objectif ? Les fiches reliées ne sont pas touchées.</span>
@@ -477,7 +557,7 @@ function ObjectivePanel({
             <Button className="w-full" variant="ghost" onClick={() => setConfirmDelete(true)}>Supprimer l'objectif</Button>
           )
         ) : null}
-      </div>
+      </fieldset>
     </SidePanel>
   );
 }

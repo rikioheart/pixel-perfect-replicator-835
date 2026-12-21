@@ -1,6 +1,7 @@
 /**
  * Objectifs SMART du Bureau, rangés par fonction.
- * L'interface ne fait que guider : seuls les membres du Bureau lisent et écrivent ces objectifs (règles de la base).
+ * L'interface ne fait que guider, la base décide : tout le Bureau lit ; seule la fonction concernée écrit
+ * (président et fondateurs sur tout) ; « atteint » demande la confirmation d'un autre membre du Bureau.
  */
 
 export const OBJECTIVE_FUNCTIONS = [
@@ -16,6 +17,7 @@ export const OBJECTIVE_FUNCTION_LABEL: Record<string, string> = Object.fromEntri
 export const OBJECTIVE_STATUSES = [
   ["TODO", "À lancer"],
   ["IN_PROGRESS", "En cours"],
+  ["TO_CONFIRM", "À confirmer"],
   ["DONE", "Atteint"],
   ["PAUSED", "En pause"],
 ] as const;
@@ -23,11 +25,11 @@ export const OBJECTIVE_STATUS_LABEL: Record<string, string> = Object.fromEntries
 
 /** Les cinq critères SMART, dans l'ordre, avec la question qui aide à les remplir. */
 export const SMART_CRITERIA = [
-  { key: "specific", letter: "S", label: "Spécifique", question: "Que voulons-nous obtenir, précisément ?" },
-  { key: "measurable", letter: "M", label: "Mesurable", question: "À quoi verrons-nous que c'est atteint ?" },
-  { key: "achievable", letter: "A", label: "Atteignable", question: "Avec quels moyens et quelles personnes ?" },
-  { key: "relevant", letter: "R", label: "Réaliste et utile", question: "En quoi cela sert-il l'association ?" },
-  { key: "due_date", letter: "T", label: "Temporel", question: "Pour quelle date ?" },
+  { key: "specific", letter: "S", label: "Spécifique", question: "Quel résultat précis voulons-nous obtenir ?" },
+  { key: "measurable", letter: "M", label: "Mesurable", question: "Quel chiffre ou quel signe montrera que c'est atteint ?" },
+  { key: "achievable", letter: "A", label: "Atteignable", question: "Est-ce à notre portée ? Par quelles étapes y arriver ?" },
+  { key: "relevant", letter: "R", label: "Réaliste", question: "Avec quels moyens, quel temps et quelles personnes ?" },
+  { key: "due_date", letter: "T", label: "Temporel", question: "Pour quelle date l'objectif doit-il être atteint ?" },
 ] as const;
 
 export type SmartFields = {
@@ -52,14 +54,33 @@ export function objectiveFunctionFor(functionTypes: string[]): ObjectiveFunction
   return "PRESIDENCE";
 }
 
-/** Échéance dépassée : seulement tant que l'objectif n'est ni atteint ni en pause. */
+/** Échéance dépassée : seulement tant que l'objectif n'est ni réalisé (à confirmer ou atteint) ni en pause. */
 export function isObjectiveLate(o: { due_date: string | null; status: string }, today: string): boolean {
-  return Boolean(o.due_date) && o.due_date! < today && o.status !== "DONE" && o.status !== "PAUSED";
+  return Boolean(o.due_date) && o.due_date! < today && !["DONE", "TO_CONFIRM", "PAUSED"].includes(o.status);
 }
 
-/** Avancement enregistré : un objectif atteint vaut 100 %, sinon la valeur saisie, bornée entre 0 et 100. */
+/** Agir sur un objectif (créer, modifier, supprimer, relier) : réservé aux fonctions que la base renvoie pour le membre. */
+export function canManageObjective(manageable: readonly string[], bureauFunction: string): boolean {
+  return manageable.includes(bureauFunction);
+}
+
+/** Confirmer un objectif déclaré réalisé : tout membre du Bureau, sauf la personne qui l'a déclaré. */
+export function canConfirmObjective(o: { status: string; declared_by: string | null }, userId: string | null | undefined): boolean {
+  return Boolean(userId) && o.status === "TO_CONFIRM" && o.declared_by !== userId;
+}
+
+/**
+ * États proposés dans le formulaire : « Atteint » ne se choisit jamais directement,
+ * il n'apparaît que pour un objectif déjà confirmé.
+ */
+export function selectableObjectiveStatuses(current: string): ReadonlyArray<readonly [string, string]> {
+  return OBJECTIVE_STATUSES.filter(([code]) => code !== "DONE" || current === "DONE")
+    .map(([code, label]) => [code, code === "TO_CONFIRM" ? "Réalisé — à faire confirmer" : label] as const);
+}
+
+/** Avancement enregistré : un objectif réalisé (à confirmer ou atteint) vaut 100 %, sinon la valeur saisie, bornée entre 0 et 100. */
 export function objectiveProgress(status: string, percent: number): number {
-  if (status === "DONE") return 100;
+  if (status === "DONE" || status === "TO_CONFIRM") return 100;
   if (!Number.isFinite(percent)) return 0;
   return Math.min(100, Math.max(0, Math.round(percent)));
 }
