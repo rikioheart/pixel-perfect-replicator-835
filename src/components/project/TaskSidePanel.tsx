@@ -18,6 +18,9 @@ import { PRIORITIES, PRIORITY_LABEL, TASK_STATUS_LABEL } from "@/lib/domain";
 import { EDITABLE_TASK_STATUSES, taskCopy } from "@/lib/project-plan";
 import { explainDbError } from "@/lib/task-lifecycle";
 import { planKey, useProjectPlan } from "./ProjectPlan";
+import { splitTaskTeam, taskTeamLine } from "@/lib/task-team";
+import { saveTaskTeam } from "@/lib/task-team-save";
+import { useMemberOptions } from "@/components/MemberPicker";
 
 const NONE = "__none";
 
@@ -27,14 +30,17 @@ export function TaskSidePanel({ projectId, taskId, onClose, userId, isBureau, ca
   const { data } = useProjectPlan(projectId);
   const task = data?.tasks.find((t) => t.id === taskId);
   const [form, setForm] = useState({ title: "", description: "", priority: "NORMAL", deadline: "", status: "TODO", milestone_id: NONE, theme_id: NONE, guide_id: "" });
-  const [people, setPeople] = useState<string[]>([]);
+  const [lead, setLead] = useState<string[]>([]);
+  const [others, setOthers] = useState<string[]>([]);
+  const { data: memberOptions = [] } = useMemberOptions();
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!task || !data) return;
     setForm({ title: task.title, description: task.description ?? "", priority: task.priority, deadline: task.deadline ?? "", status: task.status, milestone_id: task.milestone_id ?? NONE, theme_id: task.theme_id ?? NONE, guide_id: task.guide_id ?? "" });
-    const ids = data.assignees.filter((a) => a.task_id === task.id).map((a) => a.user_id);
-    setPeople(ids.length ? ids : task.assigned_user_id ? [task.assigned_user_id] : []);
+    const team = splitTaskTeam(task.assigned_user_id, data.assignees.filter((a) => a.task_id === task.id).map((a) => a.user_id));
+    setLead(team.primary ? [team.primary] : []);
+    setOthers(team.others);
   }, [task?.id, data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const canEdit = Boolean(task) && (canManage || task?.created_by === userId || task?.assigned_user_id === userId);
@@ -49,15 +55,12 @@ export function TaskSidePanel({ projectId, taskId, onClose, userId, isBureau, ca
       milestone_id: form.milestone_id === NONE ? null : form.milestone_id, theme_id: form.theme_id === NONE ? null : form.theme_id, guide_id: form.guide_id || null,
     };
     if (form.status !== task.status) patch["status"] = form.status;
-    if (canManage) patch["assigned_user_id"] = people[0] ?? null;
+    if (canManage) patch["assigned_user_id"] = lead[0] ?? null;
     const { data: rows, error } = await supabase.from("tasks").update(patch as never).eq("id", task.id).select("id");
     if (error || !rows?.length) { setBusy(false); toast.error(error ? explainDbError(error) : "Cette modification est réservée au responsable de la tâche ou du projet."); return; }
     if (canManage) {
-      const current = data.assignees.filter((a) => a.task_id === task.id).map((a) => a.user_id);
-      const add = people.filter((p) => !current.includes(p));
-      const remove = current.filter((p) => !people.includes(p));
-      if (add.length) { const r = await supabase.from("task_assignees").insert(add.map((user_id) => ({ task_id: task.id, user_id }))); if (r.error) toast.error(explainDbError(r.error)); }
-      if (remove.length) { const r = await supabase.from("task_assignees").delete().eq("task_id", task.id).in("user_id", remove); if (r.error) toast.error(explainDbError(r.error)); }
+      const teamError = await saveTaskTeam(task.id, data.assignees.filter((a) => a.task_id === task.id).map((a) => a.user_id), lead[0] ?? null, others);
+      if (teamError) { setBusy(false); toast.error(`La tâche est enregistrée, mais pas les autres personnes affectées : ${teamError}`); refresh(); return; }
     }
     setBusy(false);
     toast.success("Tâche enregistrée.");
@@ -85,14 +88,14 @@ export function TaskSidePanel({ projectId, taskId, onClose, userId, isBureau, ca
 
   return (
     <Sheet open={Boolean(taskId)} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
-        <SheetHeader>
+      <SheetContent className="w-full max-w-full overflow-y-auto overflow-x-hidden [overflow-wrap:anywhere] sm:max-w-lg">
+        <SheetHeader className="min-w-0 pr-8">
           <SheetTitle>{task?.title ?? "Tâche"}</SheetTitle>
           <SheetDescription>{task ? "Modifiez la tâche sans quitter le projet." : "Cette tâche n'est pas visible ou n'existe plus."}</SheetDescription>
         </SheetHeader>
         {task && data ? (
           <div className="mt-4 space-y-4 px-4 pb-6">
-            <Tabs defaultValue="actions"><TabsList className="flex h-auto flex-wrap"><TabsTrigger value="actions"><ENTITY_ICON.task className="mr-2 size-4" />À faire & ressources</TabsTrigger><TabsTrigger value="edition">Modifier</TabsTrigger></TabsList><TabsContent value="actions"><TaskCard task={task} currentUserId={userId} isBureau={isBureau} canValidate={canManage} showProject={false} onChanged={refresh} /></TabsContent><TabsContent value="edition" className="space-y-4">
+            <Tabs defaultValue="actions"><TabsList className="flex h-auto flex-wrap"><TabsTrigger value="actions"><ENTITY_ICON.task className="mr-2 size-4" />À faire & ressources</TabsTrigger><TabsTrigger value="edition">Modifier</TabsTrigger></TabsList><TabsContent value="actions">{(() => { const line = taskTeamLine(task.assigned_user_id, data.assignees.filter((a) => a.task_id === task.id).map((a) => a.user_id), (id) => memberOptions.find((m) => m.id === id)?.name ?? "Membre"); return line ? <p className="mb-3 text-sm text-muted-foreground" data-testid="task-team-line">{line}</p> : null; })()}<TaskCard task={task} currentUserId={userId} isBureau={isBureau} canValidate={canManage} showProject={false} onChanged={refresh} /></TabsContent><TabsContent value="edition" className="space-y-4">
             <fieldset disabled={!canEdit || busy} className="space-y-3">
               <div className="space-y-1"><Label htmlFor="tp-title">Titre</Label><Input id="tp-title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
               <div className="space-y-1"><Label htmlFor="tp-desc">Description</Label><Textarea id="tp-desc" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
@@ -125,7 +128,13 @@ export function TaskSidePanel({ projectId, taskId, onClose, userId, isBureau, ca
               </div>
               <GuidePicker value={form.guide_id} onChange={guide_id => setForm({ ...form, guide_id })} />
             </fieldset>
-            {canManage ? <MemberPicker label="Personnes affectées" selected={people} onChange={setPeople} /> : null}
+            {canManage ? (
+              <>
+                <MemberPicker label="Responsable principal" selected={lead} onChange={(ids) => { setLead(ids); setOthers((o) => o.filter((id) => id !== ids[0])); }} single />
+                <p className="text-xs text-muted-foreground">Le responsable principal porte la tâche et la soumet pour validation.</p>
+                <MemberPicker label="Autres personnes affectées" selected={others} onChange={(ids) => setOthers(ids.filter((id) => id !== lead[0]))} />
+              </>
+            ) : null}
             <div className="flex flex-wrap gap-2">
               {canEdit ? <Button onClick={() => void save()} disabled={busy}>Enregistrer</Button> : null}
               {canEdit ? <Button variant="outline" onClick={() => void duplicate()}><Copy className="mr-1 size-4" /> Dupliquer</Button> : null}

@@ -20,6 +20,8 @@ import {
 import { PRIORITIES, PRIORITY_LABEL, TASK_STATUSES, TASK_STATUS_LABEL } from "@/lib/domain";
 import { editableStatuses, emptyToNull, explainDbError, NO_ROW_UPDATED } from "@/lib/task-lifecycle";
 import { humanizeError, couldNot } from "@/lib/user-messages";
+import { splitTaskTeam } from "@/lib/task-team";
+import { saveTaskTeam } from "@/lib/task-team-save";
 
 export type TaskPanelValue = {
   id?: string;
@@ -63,7 +65,23 @@ export function TaskPanel({
     project_id: "",
     guide_id: "",
   });
+  // Responsable principal (un seul) et, en plus, les autres personnes affectées.
   const [assignees, setAssignees] = useState<string[]>([]);
+  const [others, setOthers] = useState<string[]>([]);
+  const [othersTouched, setOthersTouched] = useState(false);
+  const { data: currentOthers } = useQuery({
+    queryKey: ["task-team", task?.id],
+    enabled: open && Boolean(task?.id),
+    queryFn: async () => {
+      const { data, error } = await supabase.from("task_assignees").select("user_id").eq("task_id", task!.id!);
+      if (error) throw error;
+      return data.map((row) => row.user_id);
+    },
+  });
+  useEffect(() => {
+    if (!open || othersTouched) return;
+    setOthers(task?.id ? splitTaskTeam(task.assigned_user_id, currentOthers ?? []).others : []);
+  }, [open, task, currentOthers, othersTouched]);
   // Liens vers une activité, un événement ou une formation : envoyés seulement s'ils ont été modifiés.
   const [links, setLinks] = useState({ activity_id: "", event_id: "", formation_id: "" });
   const [linksTouched, setLinksTouched] = useState(false);
@@ -103,6 +121,7 @@ export function TaskPanel({
     if (!open) return;
     setGuideTouched(false);
     setLinksTouched(false);
+    setOthersTouched(false);
     if (!task?.id) setLinks({ activity_id: "", event_id: "", formation_id: "" });
     setForm({
       title: task?.title ?? "",
@@ -135,21 +154,28 @@ export function TaskPanel({
         ...(linksTouched ? { activity_id: emptyToNull(links.activity_id), event_id: emptyToNull(links.event_id), formation_id: emptyToNull(links.formation_id) } : {}),
       };
 
+      let savedId = task?.id ?? null;
       if (editing && task?.id) {
         const { data, error } = await supabase.from("tasks").update(payload).eq("id", task.id).select("id");
         if (error) throw new Error(explainDbError(error));
         if (!data || data.length === 0) throw new Error(NO_ROW_UPDATED);
       } else {
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from("tasks")
           .insert({ ...payload, created_by: user?.id ?? null })
           .select("id")
           .single();
         if (error) throw new Error(explainDbError(error));
+        savedId = data.id;
+      }
+      // Les autres personnes ne sont réécrites que si la liste a été touchée (ou à la création).
+      if (savedId && (othersTouched || !editing)) {
+        const teamError = await saveTaskTeam(savedId, editing ? (currentOthers ?? []) : [], assignees[0] ?? null, others);
+        if (teamError) throw new Error(`La tâche est enregistrée, mais pas les autres personnes affectées : ${teamError}`);
       }
 
       toast.success(editing ? "Tâche mise à jour." : "Tâche créée.");
-      for (const key of ["tasks", "project-tasks", "project", "projects-lite", "mindmap", "project-plan", "task-context", "task-links", "entity-tasks"]) {
+      for (const key of ["tasks", "project-tasks", "project", "projects-lite", "mindmap", "project-plan", "task-context", "task-links", "entity-tasks", "task-team"]) {
         void queryClient.invalidateQueries({ queryKey: [key] });
       }
       onSaved?.();
@@ -171,7 +197,7 @@ export function TaskPanel({
       open={open}
       onOpenChange={onOpenChange}
       title={editing ? "Modifier la tâche" : "Nouvelle tâche"}
-      description="Le membre affecté et l'équipe projet reçoivent une notification."
+      description="Le responsable principal et les autres personnes affectées sont prévenus."
       footer={
         <>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
@@ -285,7 +311,18 @@ export function TaskPanel({
         ))}
       </fieldset>
       <GuidePicker value={form.guide_id} onChange={guide_id => { setGuideTouched(true); setForm({ ...form, guide_id }); }} />
-      <MemberPicker label="Membre affecté" selected={assignees} onChange={setAssignees} single />
+      <MemberPicker
+        label="Responsable principal"
+        selected={assignees}
+        onChange={(ids) => { setAssignees(ids); if (ids[0] && others.includes(ids[0])) { setOthersTouched(true); setOthers(others.filter((id) => id !== ids[0])); } }}
+        single
+      />
+      <p className="text-xs text-muted-foreground">Le responsable principal porte la tâche et la soumet pour validation.</p>
+      <MemberPicker
+        label="Autres personnes affectées"
+        selected={others}
+        onChange={(ids) => { setOthersTouched(true); setOthers(ids.filter((id) => id !== assignees[0])); }}
+      />
     </SidePanel>
   );
 }

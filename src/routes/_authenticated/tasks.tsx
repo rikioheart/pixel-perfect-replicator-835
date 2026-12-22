@@ -72,7 +72,11 @@ function TasksPage() {
           "id, title, description, status, priority, deadline, assigned_user_id, created_by, project_id, rejection_reason, projects(title)",
         )
         .order("deadline", { ascending: true });
-      if (scope === "MINE") query = query.eq("assigned_user_id", user!.id);
+      if (scope === "MINE") {
+        const { data: joined } = await supabase.from("task_assignees").select("task_id").eq("user_id", user!.id);
+        const ids = (joined ?? []).map((row) => row.task_id);
+        query = ids.length ? query.or(`assigned_user_id.eq.${user!.id},id.in.(${ids.join(",")})`) : query.eq("assigned_user_id", user!.id);
+      }
       if (projectId) query = query.eq("project_id", projectId);
       return ((await query).data ?? []) as TaskRow[];
     },

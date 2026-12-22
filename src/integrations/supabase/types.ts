@@ -243,6 +243,59 @@ export type Database = {
           },
         ]
       }
+      activity_team: {
+        Row: {
+          activity_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          note: string | null
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string | null
+          role: string
+          user_id: string
+        }
+        Update: {
+          activity_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string | null
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activity_team_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: false
+            referencedRelation: "activities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_team_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_team_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "public_professionals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       advantage_claims: {
         Row: {
           advantage_id: string
@@ -4216,6 +4269,40 @@ export type Database = {
           },
         ]
       }
+      project_templates: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          name: string
+          payload: NonNullable<Json>
+          source_project_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          name: string
+          payload: NonNullable<Json>
+          source_project_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          name?: string
+          payload?: NonNullable<Json>
+          source_project_id?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       project_themes: {
         Row: {
           color: string | null
@@ -5593,6 +5680,10 @@ export type Database = {
         }
         Returns: string
       }
+      create_project_from_template: {
+        Args: { _start_date?: string; _template_id: string; _title: string }
+        Returns: string
+      }
       current_person_id: { Args: { _user_id: string }; Returns: string }
       decide_membership: {
         Args: { _decision: string; _profile_id: string; _reason?: string }
@@ -5638,6 +5729,10 @@ export type Database = {
       dog_section_visible: {
         Args: { _dog_id: string; _section: string; _user_id: string }
         Returns: boolean
+      }
+      duplicate_project: {
+        Args: { _project_id: string; _start_date?: string; _title: string }
+        Returns: string
       }
       entity_peek: { Args: { _id: string; _type: string }; Returns: Json }
       formation_registration_counts: {
@@ -5692,6 +5787,10 @@ export type Database = {
         }
         Returns: Json
       }
+      instantiate_project_snapshot: {
+        Args: { _payload: Json; _start: string; _title: string }
+        Returns: string
+      }
       inventory_availability: {
         Args: { _end?: string; _start?: string }
         Returns: {
@@ -5739,6 +5838,10 @@ export type Database = {
       }
       is_project_member: {
         Args: { _project_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_task_assignee: {
+        Args: { _task_id: string; _user_id: string }
         Returns: boolean
       }
       is_validated_professional: {
@@ -5905,6 +6008,7 @@ export type Database = {
           role_label: string
         }[]
       }
+      project_snapshot: { Args: { _project_id: string }; Returns: Json }
       promote_waitlist: {
         Args: { _activity_id: string; _event_id: string }
         Returns: number
@@ -5979,6 +6083,10 @@ export type Database = {
       run_weekly_bureau_digest: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      save_project_template: {
+        Args: { _description?: string; _name: string; _project_id: string }
+        Returns: string
       }
       set_pass_validator: { Args: { _active: boolean }; Returns: Json }
       set_personal_pass: { Args: { _active: boolean }; Returns: Json }

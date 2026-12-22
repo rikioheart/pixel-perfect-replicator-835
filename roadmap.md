@@ -41,3 +41,8 @@
 - [x] Paramètres : aucune liste des valideurs ; aides approuvées ; nouveaux dépliants seulement Paramètres
 - [x] (fait le 20/12, essayé écran ordinateur + téléphone et droits API, nettoyage tracé) Objectifs SMART du Bureau par fonction sur l'accueil : liste / kanban, liens vers projets, tâches, activités, événements, formations ; Bureau seulement
 - [x] (fait le 21/12, essayé écran ordinateur + téléphone et droits API 37 contrôles, nettoyage tracé) Objectifs du Bureau : droits par fonction (président et fondateurs sur tout), « atteint » après confirmation d'un autre membre du Bureau, textes SMART relus
+- [x] (fait le 22/12, tests automatiques seulement, pas encore essayé à l'écran) Progression : une tâche reçue deux fois ne compte qu'une fois, tâches bloquées dénombrées
+- [ ] (22/12, corrigé dans le code, à essayer sur téléphone) Panneau latéral : textes longs coupés proprement
+- [ ] (22/12, base + fiches de tâche faites, à essayer avec des comptes fictifs) Tâche : responsable principal + autres personnes affectées
+- [ ] (22/12, base prête : table activity_team, rôles, droits Bureau, alerte ; écran à construire) Équipe d'une activité avec un rôle par personne
+- [ ] (22/12, base prête : duplicate_project, save_project_template, create_project_from_template ; boutons et dialogues à construire) Duplication de projet et modèles réutilisables

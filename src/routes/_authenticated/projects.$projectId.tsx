@@ -617,7 +617,7 @@ function NewTaskDialog({
           </div>
           {members.length > 0 ? (
             <div className="space-y-2">
-              <Label>Assignée à</Label>
+              <Label>Responsable principal</Label>
               <Select
                 value={form.assigned_user_id}
                 onValueChange={(value) => setForm({ ...form, assigned_user_id: value })}

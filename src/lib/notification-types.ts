@@ -53,6 +53,7 @@ const LABELS: Record<string, string> = {
   REIMBURSEMENT_REQUESTED: "Remboursement demandé",
   REIMBURSEMENT_VALIDATED: "Remboursement validé",
   TASK_ASSIGNED: "Tâche confiée",
+  ACTIVITY_TEAM: "Équipe d’une activité",
   TASK_CREATED: "Nouvelle tâche",
   PROJECT_CREATED: "Nouveau projet",
   PROJECT_MEMBER_ADDED: "Ajout à un projet",

@@ -2,20 +2,32 @@
 import { taskProgress } from "./archives";
 
 export type PlanTask = { id: string; status: string; milestone_id: string | null; theme_id: string | null; parent_task_id?: string | null };
-export type Progress = { done: number; counted: number; percent: number | null };
+/** blocked : tâches « bloquées » parmi les tâches comptées, pour voir ce qui freine l'avancement. */
+export type Progress = { done: number; counted: number; percent: number | null; blocked: number };
 export type GroupProgress = Progress & { id: string | null };
+
+export function planProgress(tasks: { id: string; status: string }[]): Progress {
+  const unique = [...new Map(tasks.map((t) => [t.id, t])).values()];
+  return { ...taskProgress(unique), blocked: unique.filter((t) => t.status === "BLOCKED").length };
+}
+
+/** « 50% · 1/2 · 1 bloquée » ; rien sur les tâches bloquées quand il n'y en a pas. */
+export function progressLabel(p: Progress): string {
+  if (p.percent === null) return "—";
+  return `${p.percent}% · ${p.done}/${p.counted}${p.blocked ? ` · ${p.blocked} bloquée${p.blocked > 1 ? "s" : ""}` : ""}`;
+}
 
 /** Chaque tâche compte une seule fois : dans le projet, dans son étape et dans sa catégorie. */
 export function progressBreakdown(tasks: PlanTask[], milestoneIds: string[], themeIds: string[]) {
   const unique = [...new Map(tasks.map((t) => [t.id, t])).values()];
   const group = (key: "milestone_id" | "theme_id", ids: string[]): GroupProgress[] => {
     const known = new Set(ids);
-    const out: GroupProgress[] = ids.map((id) => ({ id, ...taskProgress(unique.filter((t) => t[key] === id)) }));
+    const out: GroupProgress[] = ids.map((id) => ({ id, ...planProgress(unique.filter((t) => t[key] === id)) }));
     const orphans = unique.filter((t) => !t[key] || !known.has(t[key] as string));
-    if (orphans.length) out.push({ id: null, ...taskProgress(orphans) });
+    if (orphans.length) out.push({ id: null, ...planProgress(orphans) });
     return out;
   };
-  return { project: taskProgress(unique), byMilestone: group("milestone_id", milestoneIds), byTheme: group("theme_id", themeIds) };
+  return { project: planProgress(unique), byMilestone: group("milestone_id", milestoneIds), byTheme: group("theme_id", themeIds) };
 }
 
 export const MILESTONE_STATUSES = ["PLANNED", "IN_PROGRESS", "DONE"] as const;

@@ -16,10 +16,11 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { useMemberOptions } from "@/components/MemberPicker";
 import { TASK_STATUS_LABEL, formatDate } from "@/lib/domain";
 import { sortMilestones, milestoneState } from "@/lib/project-followup";
-import { MILESTONE_STATUSES, MILESTONE_STATUS_LABEL, progressBreakdown, taskCopy, type Progress as P } from "@/lib/project-plan";
+import { MILESTONE_STATUSES, MILESTONE_STATUS_LABEL, progressBreakdown, progressLabel, taskCopy, type Progress as P } from "@/lib/project-plan";
 import { EmptyState } from "@/components/EmptyState";
 import { ENTITY_ICON } from "@/lib/entity-icons";
 import { explainDbError } from "@/lib/task-lifecycle";
+import { splitTaskTeam } from "@/lib/task-team";
 
 export type PlanMilestone = { id: string; title: string; due_date: string | null; done_at: string | null; description: string | null; deliverable: string | null; status: string; project_id: string };
 export type PlanTheme = { id: string; name: string; color: string | null };
@@ -51,8 +52,8 @@ export function useProjectPlan(projectId: string) {
 function Bar({ label, p }: { label: string; p: P }) {
   return (
     <div>
-      <div className="mb-1 flex justify-between gap-2 text-xs text-muted-foreground"><span className="min-w-0 truncate">{label}</span><span className="shrink-0">{p.percent === null ? "—" : `${p.percent}% · ${p.done}/${p.counted}`}</span></div>
-      {p.percent === null ? null : <Progress tone="collective" value={p.percent} aria-label={`${label} : ${p.done} sur ${p.counted}`} />}
+      <div className="mb-1 flex justify-between gap-2 text-xs text-muted-foreground"><span className="min-w-0 truncate">{label}</span><span className="shrink-0">{progressLabel(p)}</span></div>
+      {p.percent === null ? null : <Progress tone="collective" value={p.percent} aria-label={`${label} : ${p.done} sur ${p.counted}${p.blocked ? `, ${p.blocked} bloquée${p.blocked > 1 ? "s" : ""}` : ""}`} />}
     </div>
   );
 }
@@ -78,9 +79,8 @@ export function ProjectPlan({ projectId, canManage, userId, onOpenTask, focusMil
   const br = progressBreakdown(tasks, milestones.map((m) => m.id), themes.map((t) => t.id));
   const pm = new Map(br.byMilestone.map((g) => [g.id, g]));
   const peopleOf = (taskId: string, fallback: string | null) => {
-    const ids = assignees.filter((a) => a.task_id === taskId).map((a) => a.user_id);
-    const all = ids.length ? ids : fallback ? [fallback] : [];
-    return all.map((id) => nameOf.get(id) ?? "Membre");
+    const team = splitTaskTeam(fallback, assignees.filter((a) => a.task_id === taskId).map((a) => a.user_id));
+    return [...(team.primary ? [team.primary] : []), ...team.others].map((id, i) => `${nameOf.get(id) ?? "Membre"}${i === 0 && team.primary ? " (responsable)" : ""}`);
   };
   const groups: { id: string | null; title: string; m?: PlanMilestone }[] = [
     ...milestones.map((m) => ({ id: m.id, title: m.title, m })),
@@ -105,6 +105,7 @@ export function ProjectPlan({ projectId, canManage, userId, onOpenTask, focusMil
   return (
     <section className="panel p-5" aria-labelledby="plan-title">
       <h2 id="plan-title" className="mb-3 font-display text-lg">Organisation du projet</h2>
+      {br.project.percent === null ? null : <div className="mb-4"><Bar label="Avancement du projet" p={br.project} /></div>}
       <Tabs defaultValue="etapes">
         <TabsList className="mb-4 flex h-auto flex-wrap">
           <TabsTrigger value="etapes">Étapes</TabsTrigger>

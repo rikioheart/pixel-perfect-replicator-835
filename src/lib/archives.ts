@@ -24,8 +24,11 @@ export function splitArchive<T extends Parameters<typeof isPast>[0]>(items: T[],
  * Sous-tâches comprises (chacune compte pour une) ; annulées, refusées et archivées exclues.
  */
 /** Tâches validées sur tâches comptées (annulées, refusées et archivées exclues) : même règle que operationalProgress. */
-export function taskProgress(tasks: { status: string }[]): { done: number; counted: number; percent: number | null } {
-  const counted = tasks.filter((t) => !["CANCELLED", "REJECTED", "ARCHIVED"].includes(t.status));
+export function taskProgress(tasks: { id?: string; status: string }[]): { done: number; counted: number; percent: number | null } {
+  // Une tâche reçue deux fois (deux rattachements, deux requêtes) ne compte qu'une fois.
+  const seen = new Set<string>();
+  const unique = tasks.filter((t) => { if (!t.id) return true; if (seen.has(t.id)) return false; seen.add(t.id); return true; });
+  const counted = unique.filter((t) => !["CANCELLED", "REJECTED", "ARCHIVED"].includes(t.status));
   const done = counted.filter((t) => t.status === "COMPLETED" || t.status === "VALIDATED").length;
   return { done, counted: counted.length, percent: counted.length ? Math.round((done / counted.length) * 100) : null };
 }
