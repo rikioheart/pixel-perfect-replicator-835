@@ -11,6 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ProjectPanel } from "@/components/panels/ProjectPanel";
 import { Pencil } from "lucide-react";
+import { FromTemplateButton } from "@/components/project/ProjectCopy";
 import {
   Select,
   SelectContent,
@@ -91,14 +92,17 @@ function ProjectsPage() {
       subtitle="Chaque projet avance par petits progrès mesurables"
       actions={
         isBureau ? (
-          <Button
-            onClick={() => {
-              setEditing(null);
-              setPanelOpen(true);
-            }}
-          >
-            Nouveau projet
-          </Button>
+          <>
+            <FromTemplateButton canDelete={isBureau} />
+            <Button
+              onClick={() => {
+                setEditing(null);
+                setPanelOpen(true);
+              }}
+            >
+              Nouveau projet
+            </Button>
+          </>
         ) : null
       }
     >

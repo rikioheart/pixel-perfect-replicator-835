@@ -6,6 +6,7 @@ import { ExternalLinks } from "@/components/ExternalLinks";
 import { PlaceInfo, WeatherHint } from "@/components/PlaceInfo";
 import { LinkedMairies } from "@/components/LinkedMairies";
 import { EntityLinks } from "@/components/EntityLinks";
+import { ActivityTeam } from "@/components/ActivityTeam";
 import { ScheduleEditor } from "@/components/ScheduleEditor";
 import { AddToAgenda } from "@/components/AddToAgenda";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -150,6 +151,7 @@ function ActivityDetail() {
       </div>
       {a.status !== "CANCELLED" ? <div className="mt-4"><ScheduleEditor kind="activity" id={activityId} start={a.date} location={a.location} address={a.address} /></div> : null}
       <EntityLinks kind="activity" id={activityId} />
+      <ActivityTeam activityId={activityId} />
       {canManage ? (
         <div className="mt-6 grid gap-4 lg:grid-cols-2">
           <RegistrationsQueue activityId={activityId} hideWhenEmpty />

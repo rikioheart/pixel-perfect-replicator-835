@@ -72,6 +72,7 @@ import { ProjectFollowUp } from "@/components/ProjectFollowUp";
 import { humanizeError } from "@/lib/user-messages";
 import { ProjectPlan } from "@/components/project/ProjectPlan";
 import { TaskSidePanel } from "@/components/project/TaskSidePanel";
+import { DuplicateProjectButton, SaveTemplateButton } from "@/components/project/ProjectCopy";
 
 export const Route = createFileRoute("/_authenticated/projects/$projectId")({
   head: () => ({
@@ -255,6 +256,12 @@ function ProjectDetail() {
                   void queryClient.invalidateQueries({ queryKey: ["projects"] });
                 }}
               />
+            </>
+          ) : null}
+          {isBureau ? (
+            <>
+              <DuplicateProjectButton projectId={projectId} title={project.title} />
+              <SaveTemplateButton projectId={projectId} title={project.title} />
             </>
           ) : null}
           {isBureau || profile?.membership_status === "ACTIVE" ? (
